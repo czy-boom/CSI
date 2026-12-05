@@ -34,6 +34,10 @@ CSI/
 
 文件路径规则为 `data/<版本>/<AP 目录>/<传播条件>/DUT<编号>.csv`，例如 `data/Raw CSI/AP01-1/LoS/DUT07.csv`。每个 AP 目录下固定有 `Cabled`、`LoS`、`NLoS`、`Mobility` 四个子目录，每个子目录含 14 个文件（DUT01–DUT14）。
 
+![实验场景](figures/experimental-setup.jpg)
+
+![采集场景](figures/acquisition-scenarios.png)
+
 ## 数据来源和实验数据
 
 采集使用 ESP32 开发板进行，AP 侧与 STA 侧各一块。数据在载波频率 2462 MHz、信道 11、采样带宽 20 MHz（HT20）的条件下采集。
