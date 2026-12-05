@@ -17,36 +17,18 @@
 ```
 CSI/
 ├── data/
-│   ├── Raw CSI/                        原始帧级数据
+│   ├── Raw CSI/
 │   │   ├── AP01-1/
-│   │   │   ├── Cabled/DUT01.csv … DUT14.csv
-│   │   │   ├── LoS/DUT01.csv … DUT14.csv
-│   │   │   ├── NLoS/DUT01.csv … DUT14.csv
-│   │   │   └── Mobility/DUT01.csv … DUT14.csv
-│   │   ├── AP01-6/                     结构同 AP01-1
-│   │   ├── AP01-11/                    结构同 AP01-1
-│   │   ├── AP02-1/                     结构同 AP01-1
-│   │   ├── AP02-6/                     结构同 AP01-1
-│   │   ├── AP02-11/                    结构同 AP01-1
-│   │   ├── AP03-1/                     结构同 AP01-1
-│   │   ├── AP03-6/                     结构同 AP01-1
-│   │   └── AP03-11/                    结构同 AP01-1
-│   └── Preprocessed CSI/               与 Raw CSI 相同的 9 个 AP 目录
+│   │   │   ├── Cabled/            DUT01.csv … DUT14.csv
+│   │   │   ├── LoS/
+│   │   │   ├── NLoS/
+│   │   │   └── Mobility/
+│   │   └── AP01-6/ … AP03-11/     其余 8 个 AP 目录结构相同
+│   └── Preprocessed CSI/          与 Raw CSI 相同的目录层级
 ├── code/
-│   ├── STA_CSI/                        ESP-IDF 采集工程
-│   │   ├── AP/
-│   │   │   ├── main/                   源码
-│   │   │   ├── build/                  编译产物
-│   │   │   ├── CMakeLists.txt
-│   │   │   ├── sdkconfig
-│   │   │   ├── flash.sh  monitor.sh  csi_csv_collector.sh
-│   │   │   └── README.md
-│   │   ├── STA/                        与 AP 目录同构
-│   │   └── readme.txt
-│   └── pre_fun.py                      预处理脚本
-├── figures/
-│   ├── experimental-setup.jpg          实验场景
-│   └── acquisition-scenarios.png       采集场景
+│   ├── STA_CSI/                   ESP-IDF 采集工程（AP、STA 两个工程）
+│   └── pre_fun.py                 预处理脚本
+├── figures/                       实验场景与采集场景示意图
 └── README.md
 ```
 
