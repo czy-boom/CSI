@@ -35,36 +35,6 @@
 | `AP03-6` | AP设备3-6信道 | 11 / 20 MHz | 2026/10/17 |
 | `AP03-11` | AP设备3-11信道 | 11 / 20 MHz | 2026/10/19 |
 
-## 环境与依赖
-
-本仓库只包含数据文件。读取与检查数据需要 Python 3、pandas 与 NumPy；若要基于原始数据重新执行预处理流程（子载波筛选、功率归一化、相位校正、帧质量筛选以及小波特征提取），还需 SciPy、PyWavelets 与 loguru。各库用途如下。
-
-使用 PyCharm 时，建议在项目目录内新建 `.venv` 虚拟环境，并在 `Settings → Project → Python Interpreter` 中把项目解释器指向 `.venv\Scripts\python.exe`；若沿用已有的 conda 环境，则在同处选择 `Conda Environment → Existing` 并定位到该环境的 `python.exe`。运行脚本前请确认右下角状态栏显示的是这个解释器，否则 PyCharm 会用默认解释器运行，直接报模块缺失。
-
-| 库 | 用途 |
-|---|---|
-| pandas | 读取 CSV |
-| NumPy | 数组运算、复数复原 |
-| SciPy | 皮尔逊相关系数 |
-| PyWavelets | 小波分解（预处理与 RFF 提取） |
-| loguru | 运行日志（预处理脚本） |
-
-创建隔离环境并安装依赖：
-
-```bash
-python -m venv .venv
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS / Linux
-# source .venv/bin/activate
-
-python -m pip install --upgrade pip
-python -m pip install pandas numpy scipy pywavelets loguru
-```
-
-读取 CSV 时须指定 `encoding="utf-8-sig"`，文件带 BOM。
-
 ## 测试运行时环境
 
 以下为本数据集在读取与预处理时所用的软件版本与硬件配置。
