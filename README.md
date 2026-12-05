@@ -16,21 +16,22 @@
 
 ```
 CSI/
-├── Raw CSI/                       原始帧级数据
-│   ├── AP01-1/
-│   │   ├── Cabled/                DUT01.csv … DUT14.csv
-│   │   ├── LoS/
-│   │   ├── NLoS/
-│   │   └── Mobility/
-│   ├── AP01-6/
-│   ├── AP01-11/
-│   ├── AP02-1/  …  AP03-11/       其余 AP 目录结构相同
-├── Preprocessed CSI/              预处理数据，目录层级与 Raw CSI 一致
+├── data/
+│   ├── Raw CSI/                   原始帧级数据
+│   │   ├── AP01-1/
+│   │   │   ├── Cabled/            DUT01.csv … DUT14.csv
+│   │   │   ├── LoS/
+│   │   │   ├── NLoS/
+│   │   │   └── Mobility/
+│   │   ├── AP01-6/
+│   │   ├── AP01-11/
+│   │   └── AP02-1/  …  AP03-11/   其余 AP 目录结构相同
+│   └── Preprocessed CSI/          预处理数据，目录层级与 Raw CSI 一致
 ├── code/                          ESP-IDF 采集固件（STA_CSI）与预处理脚本（pre_fun.py）
 └── figures/                       实验场景与采集场景示意图
 ```
 
-文件路径规则为 `<AP 目录>/<传播条件>/DUT<编号>.csv`，例如 `Raw CSI/AP01-1/LoS/DUT07.csv`。每个 AP 目录下固定有 `Cabled`、`LoS`、`NLoS`、`Mobility` 四个子目录，每个子目录含 14 个文件（DUT01–DUT14）。
+文件路径规则为 `data/<版本>/<AP 目录>/<传播条件>/DUT<编号>.csv`，例如 `data/Raw CSI/AP01-1/LoS/DUT07.csv`。每个 AP 目录下固定有 `Cabled`、`LoS`、`NLoS`、`Mobility` 四个子目录，每个子目录含 14 个文件（DUT01–DUT14）。
 
 ## 数据来源和实验数据
 
