@@ -1,0 +1,13 @@
+# 数据文件一律不做行尾转换（本机 git 系统级 core.autocrlf=true）
+*.csv -text
+*.txt -text
+
+# 二进制类文件
+*.zip binary
+*.7z binary
+*.gz binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.mat binary
+*.bin binary

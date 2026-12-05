@@ -1,0 +1,9 @@
+# 系统与编辑器
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 临时与本地压缩备份
+*.tmp
+*.part
+~$*
