@@ -34,7 +34,13 @@ CSI/
 
 文件路径规则为 `data/<版本>/<AP 目录>/<传播条件>/DUT<编号>.csv`，例如 `data/Raw CSI/AP01-1/LoS/DUT07.csv`。每个 AP 目录下固定有 `Cabled`、`LoS`、`NLoS`、`Mobility` 四个子目录，每个子目录含 14 个文件（DUT01–DUT14）。
 
-![实验场景](figures/experimental-setup.jpg)
+以下两张图分别说明实验设备与采集场景。
+
+第一张是实际上行 CSI 采集平台的搭建方式：一组 STA 设备（对应数据中的 DUT01–DUT14）经 USB 集线器接入采集电脑，AP 设备另经线缆接入同一台电脑，由主机侧程序统一触发与记录；图中终端窗口为采集过程中实时输出的 CSI 数据流。
+
+第二张是四种传播条件的布局示意：**(a) LoS** 中 AP 与 STA 分处同一房间两端，直射路径无遮挡；**(b) NLoS** 中两端分置房间两侧，直射路径被隔墙与家具阻断，信号仅经绕射与反射到达；**(c) Move** 中 STA 由人携带绕 AP 环行，紫点为行进路径上的若干采样位置；**(d) Cabled** 中 AP 与 STA 经同一根射频线连接，中间串接 30 dB 衰减器。图中标注的布局与路径为示意，非严格比例。
+
+![实验设备](figures/experimental-setup.jpg)
 
 ![采集场景](figures/acquisition-scenarios.png)
 
