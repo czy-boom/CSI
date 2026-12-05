@@ -23,8 +23,8 @@ CSI/
 │   │   │   ├── LoS/
 │   │   │   ├── NLoS/
 │   │   │   └── Mobility/
-│   │   └── AP01-6/ … AP03-11/     其余 8 个 AP 目录结构相同
-│   └── Preprocessed CSI/          与 Raw CSI 相同的目录层级
+│   │   └── AP01-6/ … AP03-11/
+│   └── Preprocessed CSI/
 ├── code/
 │   ├── STA_CSI/                   ESP-IDF 采集工程（AP、STA 两个工程）
 │   └── pre_fun.py                 预处理脚本
