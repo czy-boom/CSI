@@ -1,0 +1,13 @@
+# Target labels
+ bootloader
+# Source files and their labels
+/home/wb/esp/STA_CSI/AP/build/CMakeFiles/bootloader
+/home/wb/esp/STA_CSI/AP/build/CMakeFiles/bootloader.rule
+/home/wb/esp/STA_CSI/AP/build/CMakeFiles/bootloader-complete.rule
+/home/wb/esp/STA_CSI/AP/build/bootloader-prefix/src/bootloader-stamp/bootloader-install.rule
+/home/wb/esp/STA_CSI/AP/build/bootloader-prefix/src/bootloader-stamp/bootloader-mkdir.rule
+/home/wb/esp/STA_CSI/AP/build/bootloader-prefix/src/bootloader-stamp/bootloader-download.rule
+/home/wb/esp/STA_CSI/AP/build/bootloader-prefix/src/bootloader-stamp/bootloader-update.rule
+/home/wb/esp/STA_CSI/AP/build/bootloader-prefix/src/bootloader-stamp/bootloader-patch.rule
+/home/wb/esp/STA_CSI/AP/build/bootloader-prefix/src/bootloader-stamp/bootloader-configure.rule
+/home/wb/esp/STA_CSI/AP/build/bootloader-prefix/src/bootloader-stamp/bootloader-build.rule
