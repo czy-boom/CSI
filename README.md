@@ -16,7 +16,7 @@
 | PyWavelets | 小波分解（预处理与 RFF 提取） |
 | loguru | 运行日志（预处理脚本） |
 
-建议使用 Python 3.9 及以上版本（pandas 2.x 的最低要求）。创建隔离环境并安装依赖：
+创建隔离环境并安装依赖：
 
 ```bash
 python -m venv .venv
@@ -30,36 +30,7 @@ python -m pip install --upgrade pip
 python -m pip install pandas numpy scipy pywavelets loguru
 ```
 
-若下载速度慢，可临时指定国内镜像：
-
-```bash
-python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple pandas numpy scipy pywavelets loguru
-```
-
-在 PyCharm 中使用时，按以下步骤绑定解释器：
-
-1. `File → Settings → Project: <项目名> → Python Interpreter`
-2. 点击 `Add Interpreter → Add Local Interpreter`
-3. 选择 `Virtualenv Environment → Existing`，解释器路径指向 `<项目目录>\.venv\Scripts\python.exe`
-4. 若尚未创建环境，可改为 `New`：Base interpreter 选本机 Python 3.9+，位置填 `<项目目录>\.venv`
-5. 打开脚本后确认右下角状态栏显示该环境，再执行运行
-
 读取 CSV 时须指定 `encoding="utf-8-sig"`，文件带 BOM。
-
-本数据集读取与预处理均在 CPU 上完成，不依赖 GPU；显卡仅在训练下游识别模型时需要。
-
-## 实测环境
-
-读取与预处理本数据集所用的环境：
-
-| 项目 | 配置 |
-|---|---|
-| 操作系统 | Windows 11 25H2（10.0.26200.9974，64 位） |
-| 开发环境 | PyCharm |
-| Python | ［待补］ |
-| pandas / NumPy / SciPy / PyWavelets | ［待补］ |
-| GPU | NVIDIA GeForce RTX 4060 Laptop GPU（8188 MiB） |
-| NVIDIA 驱动 | 610.91 |
 
 ## 采集环境
 
