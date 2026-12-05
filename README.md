@@ -10,7 +10,7 @@
 
 该数据集包含 4 类传播条件的子集，覆盖 9 个 AP 配置，涵盖从理想的传导直连到室内视距、非视距遮挡以及人体行走引起的动态多径。每个子集包含 14 个 DUT（DUT01–DUT14）的样本，每个 DUT 保留 2000 帧。
 
-## 数据子集
+## 数据集介绍
 
 **表 A｜传播场景**
 
@@ -67,16 +67,3 @@
 |---|---|
 | `AP_csi0imag` … `AP_csi49real` | AP 侧 50 个子载波，虚 / 实部交错（100 列） |
 | `STA_csi0imag` … `STA_csi49real` | STA 侧 50 个子载波，虚 / 实部交错（100 列） |
-
-## 加载示例
-
-```python
-import pandas as pd
-
-# 文件含 BOM，必须用 utf-8-sig，否则首列名会带 \ufeff
-df = pd.read_csv("Raw CSI/AP01-1/LoS/DUT01.csv", encoding="utf-8-sig")
-print(df.shape)   # (2000, 263)
-
-# AP 侧第 0 个子载波的复数值
-csi0 = df["AP_csi0real"].to_numpy() + 1j * df["AP_csi0imag"].to_numpy()
-```
