@@ -162,6 +162,83 @@ print(df.shape)   # (2000, 263)
 csi0 = df["AP_csi0real"].to_numpy() + 1j * df["AP_csi0imag"].to_numpy()
 ```
 
+## 快速开始
+
+以下步骤用于从零复现预处理结果，不含原始数据的现场采集。
+
+**1. 准备环境**
+
+按「环境与依赖」创建虚拟环境并安装依赖，或在 PyCharm 中把项目解释器指向该环境。解释器选错是最常见的失败原因，典型报错为 `ModuleNotFoundError: No module named 'loguru'`。
+
+**2. 获取数据**
+
+```bash
+git clone https://github.com/czy-boom/CSI.git
+cd CSI
+```
+
+**3. 准备输入文件**
+
+`pre_fun.py` 读取的是逐行 JSON 文本：每行一个 JSON 对象，须同时包含 `AP_csiArray` 与 `STA_csiArray`，且两者长度均为 132。文件按设备编号命名为 `01.txt`–`14.txt`（同名 `.csv` 存在时优先读 `.txt`）。
+
+**4. 修改路径与参数**
+
+编辑 `pre_fun.py` 顶部四项：
+
+```python
+INPUT_DIR   = Path(r"...\AP01-1\LoS")   # 原始数据目录
+OUTPUT_BASE = Path(r"...\run")          # 输出根目录
+GROUP_NAME  = "los"                      # 本次运行的分组名
+DEVICE_IDS  = range(1, 15)               # 01.txt 至 14.txt
+```
+
+建议使用相对路径，避免把本机绝对路径写进代码。
+
+**5. 运行**
+
+```bash
+python pre_fun.py
+```
+
+**6. 逐级检查产物**
+
+```
+原始逐行 JSON（.txt / .csv）
+        │  filter_csi_data
+        ▼
+filtered/DUTxx.txt + DUTxx_来源索引.json
+        │  process_csi_data
+        ▼
+filtered/DUTxx.npz（ap / sta，各 64 路复数）
+        │  csi_pre
+        ▼
+pre_data/DUTxx.npz（2000 帧 × 50 路）
+        │  get_rff
+        ▼
+data2/DUTxx.npz（amplitude / phase，50 帧滑窗平均）
+```
+
+每次运行都会在 `OUTPUT_BASE` 下新建时间戳目录。建议先用单台设备跑通，确认 `pre_data` 中 `ap` 的形状为 `(2000, 50)`，再批量执行。
+
+**7. 校验结果**
+
+查看根目录的 `设备筛选汇总.csv`：`status` 应为 `ok`、`saved_count` 应为 2000。若为 `insufficient`，表示该设备在最低阈值 0.03 下仍不足 2000 帧，结果会落在 `insufficient_data/` 下。
+
+**8. 读取结果**
+
+```python
+import numpy as np
+data = np.load(".../pre_data/los/DUT01.npz")
+print(data["ap"].shape)      # (2000, 50)
+```
+
+仓库中的 `Preprocessed CSI` 与该 npz 里的 `ap` / `sta` 对应，列顺序见「字段说明」。
+
+**常见问题**
+
+- 输出目录中已存在同名分组时，脚本会跳过该分组（日志显示"已存在，跳过处理该文件夹"），重复实验请换 `OUTPUT_BASE` 或清理旧目录。
+- 帧数不足 2000 时不报错，只写入 `insufficient_data/`，需回查原始数据质量。
+
 ## 可重复性注意事项
 
 1. **不要按帧随机划分训练 / 测试**：50 ms 采一帧，相邻帧高度相关；随机切分会导致数据泄露，应按时间区块或采集会话切分。
