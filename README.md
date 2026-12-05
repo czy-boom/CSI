@@ -17,18 +17,37 @@
 ```
 CSI/
 ├── data/
-│   ├── Raw CSI/                   原始帧级数据
+│   ├── Raw CSI/                        原始帧级数据
 │   │   ├── AP01-1/
-│   │   │   ├── Cabled/            DUT01.csv … DUT14.csv
-│   │   │   ├── LoS/
-│   │   │   ├── NLoS/
-│   │   │   └── Mobility/
-│   │   ├── AP01-6/
-│   │   ├── AP01-11/
-│   │   └── AP02-1/  …  AP03-11/   其余 AP 目录结构相同
-│   └── Preprocessed CSI/
-├── code/                          ESP-IDF 采集固件（STA_CSI）与预处理脚本（pre_fun.py）
-└── figures/                       实验场景与采集场景示意图
+│   │   │   ├── Cabled/DUT01.csv … DUT14.csv
+│   │   │   ├── LoS/DUT01.csv … DUT14.csv
+│   │   │   ├── NLoS/DUT01.csv … DUT14.csv
+│   │   │   └── Mobility/DUT01.csv … DUT14.csv
+│   │   ├── AP01-6/                     结构同 AP01-1
+│   │   ├── AP01-11/                    结构同 AP01-1
+│   │   ├── AP02-1/                     结构同 AP01-1
+│   │   ├── AP02-6/                     结构同 AP01-1
+│   │   ├── AP02-11/                    结构同 AP01-1
+│   │   ├── AP03-1/                     结构同 AP01-1
+│   │   ├── AP03-6/                     结构同 AP01-1
+│   │   └── AP03-11/                    结构同 AP01-1
+│   └── Preprocessed CSI/               与 Raw CSI 相同的 9 个 AP 目录
+├── code/
+│   ├── STA_CSI/                        ESP-IDF 采集工程
+│   │   ├── AP/
+│   │   │   ├── main/                   源码
+│   │   │   ├── build/                  编译产物
+│   │   │   ├── CMakeLists.txt
+│   │   │   ├── sdkconfig
+│   │   │   ├── flash.sh  monitor.sh  csi_csv_collector.sh
+│   │   │   └── README.md
+│   │   ├── STA/                        与 AP 目录同构
+│   │   └── readme.txt
+│   └── pre_fun.py                      预处理脚本
+├── figures/
+│   ├── experimental-setup.jpg          实验场景
+│   └── acquisition-scenarios.png       采集场景
+└── README.md
 ```
 
 文件路径规则为 `data/<版本>/<AP 目录>/<传播条件>/DUT<编号>.csv`，例如 `data/Raw CSI/AP01-1/LoS/DUT07.csv`。每个 AP 目录下固定有 `Cabled`、`LoS`、`NLoS`、`Mobility` 四个子目录，每个子目录含 14 个文件（DUT01–DUT14）。
