@@ -34,6 +34,23 @@ python -m pip install pandas numpy scipy pywavelets loguru
 
 读取 CSV 时须指定 `encoding="utf-8-sig"`，文件带 BOM。
 
+## 测试运行时环境
+
+以下为本数据集在读取与预处理时所用的软件版本与硬件配置。
+
+| 项目 | 测试版本 / 配置 |
+|---|---|
+| Python 环境 | Anaconda（`D:\anaconda` 基础环境） |
+| Python | 3.9.13（64 位） |
+| pandas | 2.3.3 |
+| NumPy | 1.24.4 |
+| SciPy | 1.9.1 |
+| PyWavelets | 1.3.0 |
+| loguru | 0.7.3 |
+| 操作系统 | Windows 11 25H2（构建 26200，64 位） |
+| GPU | NVIDIA GeForce RTX 4060 Laptop GPU（8188 MiB） |
+| NVIDIA 驱动 | 610.91 |
+
 ## 采集环境
 
 | 项目 | 取值 |
