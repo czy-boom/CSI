@@ -8,6 +8,8 @@
 
 本仓库只包含数据文件。读取与检查数据需要 Python 3、pandas 与 NumPy；若要基于原始数据重新执行预处理流程（子载波筛选、功率归一化、相位校正、帧质量筛选以及小波特征提取），还需 SciPy、PyWavelets 与 loguru。各库用途如下。
 
+使用 PyCharm 时，建议在项目目录内新建 `.venv` 虚拟环境，并在 `Settings → Project → Python Interpreter` 中把项目解释器指向 `.venv\Scripts\python.exe`；若沿用已有的 conda 环境，则在同处选择 `Conda Environment → Existing` 并定位到该环境的 `python.exe`。运行脚本前请确认右下角状态栏显示的是这个解释器，否则 PyCharm 会用默认解释器运行，直接报模块缺失。
+
 | 库 | 用途 |
 |---|---|
 | pandas | 读取 CSV |
