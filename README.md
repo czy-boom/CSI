@@ -4,6 +4,34 @@
 
 原始版本保留每帧的 RSSI、噪声底和 64 路子载波 CSI；预处理版本去掉这些元数据，筛出 50 路子载波，并做功率归一化与相位校正。克隆后可用 pandas 直接读取。
 
+## 环境与依赖
+
+读取数据只需 Python 3 与常规科学计算库；若要重跑预处理流程，还需小波分解与日志库。
+
+| 库 | 用途 |
+|---|---|
+| pandas | 读取 CSV |
+| NumPy | 数组运算、复数复原 |
+| SciPy | 皮尔逊相关系数 |
+| PyWavelets | 小波分解（预处理与 RFF 提取） |
+| loguru | 运行日志（预处理脚本） |
+
+创建隔离环境并安装依赖：
+
+```bash
+python -m venv .venv
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+# macOS / Linux
+# source .venv/bin/activate
+
+python -m pip install --upgrade pip
+python -m pip install pandas numpy scipy pywavelets loguru
+```
+
+读取 CSV 时须指定 `encoding="utf-8-sig"`，文件带 BOM。
+
 ## 采集环境
 
 | 项目 | 取值 |
