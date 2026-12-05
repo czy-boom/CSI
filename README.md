@@ -37,16 +37,13 @@
 
 ## 代码结构
 
-预处理由单个 Python 脚本 `pre_fun.py` 实现，`main()` 按四个阶段依次调用。输入与输出路径在文件顶部的 `INPUT_DIR`、`OUTPUT_BASE`、`GROUP_NAME`、`DEVICE_IDS` 中设置；若实际文件名不同，请相应更新下面的命令。
+预处理由单个 Python 脚本 `pre_fun.py` 实现，与仓库中 2000 帧预处理数据直接对应的是帧筛选阶段。输入与输出路径在文件顶部的 `INPUT_DIR`、`OUTPUT_BASE`、`GROUP_NAME`、`DEVICE_IDS` 中设置。
 
 | 文件 / 函数 | 语言 | 目的 | 主要输入 / 输出 |
 |---|---|---|---|
-| `pre_fun.py::filter_csi_data` | Python | 逐行校验 JSON，仅保留 AP、STA 数组长度均为 132 的帧，并记录其在原始文件中的行号 | 原始 `.txt` / `.csv` → `filtered/DUTxx.txt`、`DUTxx_来源索引.json` |
-| `pre_fun.py::process_csi_data` | Python | 去掉每侧前 4 个非 CSI 元素，把 128 个整数按实、虚交错还原为 64 路复数 | `filtered/*.txt` → `filtered/DUTxx.npz`（键 `ap`、`sta`） |
-| `pre_fun.py::csi_pre` | Python | 选取 50 路子载波、功率归一化、相位校正，经三项质量筛选与皮尔逊筛选保留 2000 帧 | `*.npz` → `pre_data/DUTxx.npz`（含质量指标与逐设备阈值） |
-| `pre_fun.py::get_rff` | Python | 小波分频后按 log(AP) − log(STA) 计算 RFF，再做 50 帧滑窗平均 | `pre_data/*.npz` → `data2/DUTxx.npz`（`amplitude`、`phase`） |
+| `pre_fun.py::csi_pre` | Python | 选取 50 路子载波、功率归一化、相位校正，经三项质量筛选与皮尔逊筛选，每设备保留 2000 帧 | 64 路复数 CSI → `pre_data/DUTxx.npz`（2000 帧 × 50 路） |
 
-运行方式为 `python pre_fun.py`。每次运行会在输出目录下新建以时间戳命名的子目录，并写入 `运行日志.txt` 与 `设备筛选汇总.csv`。
+运行方式为 `python pre_fun.py`，程序依次执行脚本内各阶段，2000 帧结果输出至 `pre_data/`。
 
 ## 环境与依赖
 
