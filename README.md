@@ -168,39 +168,36 @@ csi0 = df["AP_csi0real"].to_numpy() + 1j * df["AP_csi0imag"].to_numpy()
 
 **1. 准备环境**
 
-按「环境与依赖」创建虚拟环境并安装依赖，或在 PyCharm 中把项目解释器指向该环境。解释器选错是最常见的失败原因，典型报错为 `ModuleNotFoundError: No module named 'loguru'`。
+在 PyCharm 中打开本项目，按「环境与依赖」创建虚拟环境并把项目解释器指向它。解释器选错是最常见的失败原因，典型报错为 `ModuleNotFoundError: No module named 'loguru'`。
 
-**2. 获取数据**
+**2. 准备输入数据**
 
-```bash
-git clone https://github.com/czy-boom/CSI.git
-cd CSI
+`pre_fun.py` 读取的是逐行 JSON 文本，放在项目内的固定位置，例如 `data/raw/`：
+
+```
+data/raw/AP01-1/LoS/01.txt … 14.txt
 ```
 
-**3. 准备输入文件**
+每行一个 JSON 对象，须同时包含 `AP_csiArray` 与 `STA_csiArray`，两者长度均为 132；文件按设备编号命名为 `01.txt`–`14.txt`，同名 `.csv` 存在时优先读 `.txt`。
 
-`pre_fun.py` 读取的是逐行 JSON 文本：每行一个 JSON 对象，须同时包含 `AP_csiArray` 与 `STA_csiArray`，且两者长度均为 132。文件按设备编号命名为 `01.txt`–`14.txt`（同名 `.csv` 存在时优先读 `.txt`）。
+**3. 修改路径与参数**
 
-**4. 修改路径与参数**
-
-编辑 `pre_fun.py` 顶部四项：
+编辑 `pre_fun.py` 顶部四项，全部填写项目内的相对路径：
 
 ```python
-INPUT_DIR   = Path(r"...\AP01-1\LoS")   # 原始数据目录
-OUTPUT_BASE = Path(r"...\run")          # 输出根目录
-GROUP_NAME  = "los"                      # 本次运行的分组名
-DEVICE_IDS  = range(1, 15)               # 01.txt 至 14.txt
+INPUT_DIR   = Path("data/raw/AP01-1/LoS")   # 原始数据目录
+OUTPUT_BASE = Path("outputs")               # 输出根目录
+GROUP_NAME  = "los"                          # 本次运行的分组名
+DEVICE_IDS  = range(1, 15)                   # 01.txt 至 14.txt
 ```
 
-建议使用相对路径，避免把本机绝对路径写进代码。
+PyCharm 运行脚本时的默认工作目录即为项目根目录，相对路径以它为准；可在 `Run → Edit Configurations → Working directory` 中确认。
 
-**5. 运行**
+**4. 运行**
 
-```bash
-python pre_fun.py
-```
+在 `pre_fun.py` 上右键 `Run 'pre_fun'`（或 `Ctrl+Shift+F10`）。
 
-**6. 逐级检查产物**
+**5. 逐级检查产物**
 
 ```
 原始逐行 JSON（.txt / .csv）
@@ -220,11 +217,11 @@ data2/DUTxx.npz（amplitude / phase，50 帧滑窗平均）
 
 每次运行都会在 `OUTPUT_BASE` 下新建时间戳目录。建议先用单台设备跑通，确认 `pre_data` 中 `ap` 的形状为 `(2000, 50)`，再批量执行。
 
-**7. 校验结果**
+**6. 校验结果**
 
 查看根目录的 `设备筛选汇总.csv`：`status` 应为 `ok`、`saved_count` 应为 2000。若为 `insufficient`，表示该设备在最低阈值 0.03 下仍不足 2000 帧，结果会落在 `insufficient_data/` 下。
 
-**8. 读取结果**
+**7. 读取结果**
 
 ```python
 import numpy as np
