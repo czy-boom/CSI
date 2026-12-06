@@ -287,7 +287,7 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                     np.savez(destination / f'DUT{device_id}.npz', **frame_data)
                 summaries.append(summary)
                 loguru.logger.info(
-                    f"DUT{device_id} final threshold={threshold:.2f}, candidates={attempts[-1]['candidate_count']}，"
+                    f"DUT{device_id} final threshold={threshold:.2f}, candidates={attempts[-1]['candidate_count']}, "
                     f"saved={len(selected)}/{TARGET_FRAMES}, status={status}, path={destination}")
     if summaries:
         fields = ['device', 'group', 'status', 'initial_threshold', 'final_threshold',
@@ -513,7 +513,7 @@ def main():
         summaries = csi_pre(stage_files("filtered", "*.npz"))
         loguru.logger.info("Final per-device thresholds:")
         for item in summaries:
-            loguru.logger.info(f"{item['device']}：0.88 → {item['final_threshold']:.2f}，"
+            loguru.logger.info(f"{item['device']}: 0.88 -> {item['final_threshold']:.2f}, "
                                f"saved {item['saved_count']}/2000 frames, {item['status']}")
         get_rff(stage_files("pre_data", "*.npz"), stacking=50)
         produced = list((OUTPUT_ROOT / "data2" / GROUP_NAME).glob("*.npz"))
