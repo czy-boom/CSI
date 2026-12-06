@@ -208,7 +208,7 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 ① 烧录 AP 与 STA（peer_ip 指向 STA）
 ② 按场景摆位，采集得 01.csv … 14.csv
 ③ 改 pre_fun.py 四项 → python code/pre_fun.py
-④ 将 pre_data/*.csv 整理为 200 列的 DUTxx.csv（需自行补脚本）
+④ 将 pre_data/*.csv 整理为 200 列的 DUTxx.csv
 ⑤ 整理为 <AP 目录>/<场景>/DUTxx.csv
 ⑥ cd code/CSI-ID-model-code → 跑 benchmark.py / cabled_replay.py
 ⑦ 对照论文数值
