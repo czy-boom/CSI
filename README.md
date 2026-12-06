@@ -244,7 +244,7 @@ python -m pip install -r requirements.txt
 | 项目 | 取值 |
 |---|---|
 | 采集设备 | ESP32 开发板，AP 侧与 STA 侧各一块 |
-| 固件 | ESP-IDF v4.4.2；采集固件 `scan`，基于官方 Wi-Fi CSI 接口实现，未见独立版本标记 |
+| 固件 | ESP-IDF v4.4.2；采集固件 `scan`，基于官方 Wi-Fi CSI 接口实现 |
 | 载频 / 信道 / 带宽 | 2412 / 2437 / 2462 MHz / 信道 1、6、11 / 20 MHz（HT20） |
 | 配置发射功率 | 20 dBm（芯片引脚传导级，PHY 上限） |
 | 测量帧类型 | AP 侧：ACK 控制帧；STA 侧：AP 下发的 DATA 帧；不使用管理帧 |
