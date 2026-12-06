@@ -150,18 +150,3 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 cd code/CSI-ID-model-code
 python -m pip install -r requirements.txt
 ```
-
-### 6.3 目录与路径
-
-```
-CSI/
-├── data/Raw CSI/           原始数据（504 CSV）
-├── data/Preprocessed CSI/  预处理数据（504 CSV）
-├── code/STA_CSI/           采集固件
-├── code/pre_fun.py         预处理脚本
-├── code/CSI-ID-model-code/ 识别模型与评测
-├── figures/                采集环境图
-└── docs/                   本文档
-```
-
-Python 侧不保留绝对路径：`pre_fun.py` 四项与模型 `--data` 均用相对路径，工作目录分别为仓库根与 `code/CSI-ID-model-code/`。
