@@ -593,8 +593,13 @@ def main():
         for item in summaries:
             loguru.logger.info(f"{item['device']}: 0.88 -> {item['final_threshold']:.2f}, "
                                f"saved {item['saved_count']}/2000 frames, {item['status']}")
-        get_rff(stage_files("pre_data", "*.csv"), stacking=50)
+        pre_files = stage_files("pre_data", "*.csv")
+        pre_files = {name: [path for path in paths if not path.endswith("_frame_index.csv")]
+                     for name, paths in pre_files.items()}
+        get_rff(pre_files, stacking=50)
         shutil.rmtree(OUTPUT_ROOT / "filtered", ignore_errors=True)
+        for leftover in list((OUTPUT_ROOT / "pre_data").rglob("*.txt")) + list((OUTPUT_ROOT / "pre_data").rglob("*.json")):
+            leftover.unlink(missing_ok=True)
         produced = list((OUTPUT_ROOT / "data2" / GROUP_NAME).glob("*.npz"))
         loguru.logger.info(f"Done: {len(inputs)} input devices, {len(produced)} produced final RFF.")
         loguru.logger.info(f"Pearson-passed raw JSON and per-frame index: {OUTPUT_ROOT / 'pearson_filtered' / GROUP_NAME}")
