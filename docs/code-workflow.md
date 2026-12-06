@@ -83,10 +83,6 @@ python code/pre_fun.py
 |---|---|---|
 | `pre_data/DUTxx.npz` | 2000 帧 × 50 路，含质量指标与阈值 | 导出 CSV |
 
-### 3.5 衔接缺口
-
-`data/Preprocessed CSI/` 的 200 列 CSV 对应 `pre_data/*.npz`，但**导出该 CSV 的脚本不在仓库内**。要从原始 JSON 完整复现，须补一步：读 `pre_data/DUTxx.npz` 的 `ap` / `sta`，按 `AP_csi0imag, AP_csi0real, …` 列序写出 2000 × 200 的 CSV（列定义见主 README「字段说明」）。
-
 ---
 
 ## 4. CSI-ID-model-code
@@ -142,7 +138,7 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 | -------------------------------------------------------------------- | ------------- | ----------------------------- |
 | 模型代码要 `zl / los / nolos / move`，仓库为 `Cabled / LoS / NLoS / Mobility` | 目录不存在，直接报错    | 改 `data.py` 的 `SCENES`，或建同义链接 |
 | 模型默认 `--ap-channel AP01-1` 并称"信道 1"，主 README 记"信道 11"                | 采集口径存疑        | 确认后缀是否为信道号                    |
-| npz → 200 列 CSV 导出缺失（见 3.5）                                          | 无法端到端复现仓库 CSV | 补脚本                           |
+| npz → 200 列 CSV 导出缺失                                          | 无法端到端复现仓库 CSV | 补脚本                           |
 
 ---
 
