@@ -8,11 +8,11 @@
 
 前一部分的产物即后一部分的输入。
 
-| 代码 | 位置 | 职责 | 产物 |
-|---|---|---|---|
-| `STA_CSI` | `code/STA_CSI/AP`、`STA` | 两端各自接收 CSI，网络交换后按行打印 | 逐行 JSON 文本 |
-| `pre_fun.py` | `code/pre_fun.py` | 清洗、复数复原、子载波选择、帧筛选 | `filtered/`、`pre_data/`、`data2/` |
-| `CSI-ID-model-code` | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测 | `results/*.csv` |
+| 代码                  | 位置                        | 职责                   | 产物                               |
+| ------------------- | ------------------------- | -------------------- | -------------------------------- |
+| `STA_CSI`           | `code/STA_CSI/AP`、`STA`   | 两端各自接收 CSI，网络交换后按行打印 | 逐行 JSON 文本                       |
+| `pre_fun.py`        | `code/pre_fun.py`         | 清洗、复数复原、子载波选择、帧筛选    | `filtered/`、`pre_data/`、`data2/` |
+| `CSI-ID-model-code` | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测     | `results/*.csv`                  |
 
 `data/Raw CSI/` 是原始存档，不参与计算。
 
@@ -50,8 +50,6 @@ cd code/STA_CSI/STA
 
 串口逐行输出 JSON：`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `01.txt`–`14.txt`，交给 pre_fun.py。
 
-> `AP/README.md` 与 `STA/README.md` 仍是 ESP-IDF 示例原文件，不描述本工程；实际行为以 `main/scan.c` 与 `config.ini` 为准。
-
 ---
 
 ## 3. pre_fun.py
@@ -83,14 +81,7 @@ python code/pre_fun.py
 
 | 产物 | 内容 | 去向 |
 |---|---|---|
-| `filtered/DUTxx.txt` | 通过校验的原始行 | 内部 |
-| `filtered/DUTxx_来源索引.json` | 源文件 SHA256、逐帧原始行号 | 溯源 |
-| `filtered/DUTxx.npz` | `ap` / `sta`，各 64 路复数 | 内部 |
-| `pre_data/DUTxx.npz` | 2000 帧 × 50 路，含质量指标与阈值 | **导出 CSV** |
-| `pre_data/DUTxx_帧索引.csv` | 行号、皮尔逊系数、残差 | 核对 |
-| `pre_data/DUTxx_筛选说明.json` | 最终阈值、候选数、缺失原因 | 复现依据 |
-| `data2/DUTxx.npz` | RFF 特征（`amplitude` / `phase`） | 下游 RFF |
-| `设备筛选汇总.csv`、`运行日志.txt` | 各设备状态与运行记录 | 全局核对 |
+| `pre_data/DUTxx.npz` | 2000 帧 × 50 路，含质量指标与阈值 | 导出 CSV |
 
 ### 3.5 衔接缺口
 
@@ -117,11 +108,11 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 `results/benchmark/` 与 `results/cabled_replay/` 各三个文件：
 
-| 文件 | 内容 |
-|---|---|
-| `predictions.csv` | 逐窗口预测（源、目标、种子、真值、预测） |
-| `scores_by_seed.csv` | 每方向每种子准确率 |
-| `summary.csv` | 方向汇总（均值、标准差） |
+| 文件                   | 内容                   |
+| -------------------- | -------------------- |
+| `predictions.csv`    | 逐窗口预测（源、目标、种子、真值、预测） |
+| `scores_by_seed.csv` | 每方向每种子准确率            |
+| `summary.csv`        | 方向汇总（均值、标准差）         |
 
 可与 `verified_results/` 的四个同类 CSV 对照。
 
@@ -147,11 +138,11 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 ## 6. 已知衔接问题
 
-| 问题 | 影响 | 处理 |
-|---|---|---|
-| 模型代码要 `zl / los / nolos / move`，仓库为 `Cabled / LoS / NLoS / Mobility` | 目录不存在，直接报错 | 改 `data.py` 的 `SCENES`，或建同义链接 |
-| 模型默认 `--ap-channel AP01-1` 并称"信道 1"，主 README 记"信道 11" | 采集口径存疑 | 确认后缀是否为信道号 |
-| npz → 200 列 CSV 导出缺失（见 3.5） | 无法端到端复现仓库 CSV | 补脚本 |
+| 问题                                                                   | 影响            | 处理                            |
+| -------------------------------------------------------------------- | ------------- | ----------------------------- |
+| 模型代码要 `zl / los / nolos / move`，仓库为 `Cabled / LoS / NLoS / Mobility` | 目录不存在，直接报错    | 改 `data.py` 的 `SCENES`，或建同义链接 |
+| 模型默认 `--ap-channel AP01-1` 并称"信道 1"，主 README 记"信道 11"                | 采集口径存疑        | 确认后缀是否为信道号                    |
+| npz → 200 列 CSV 导出缺失（见 3.5）                                          | 无法端到端复现仓库 CSV | 补脚本                           |
 
 ---
 
@@ -159,12 +150,12 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 ### 7.1 固件侧
 
-| 项目 | 要求 |
-|---|---|
-| ESP-IDF | v4.4.2，`idf.py` 可用 |
-| 环境激活 | `. $HOME/esp/esp-idf/export.sh`，路径按本机改 |
-| 串口 | AP、STA 各占一个，脚本默认 `/dev/ttyUSB0`、`/dev/ttyUSB1` |
-| 驱动 | Windows 需 CP210x 或 CH34x |
+| 项目      | 要求                                             |
+| ------- | ---------------------------------------------- |
+| ESP-IDF | v4.4.2，`idf.py` 可用                             |
+| 环境激活    | `. $HOME/esp/esp-idf/export.sh`，路径按本机改         |
+| 串口      | AP、STA 各占一个，脚本默认 `/dev/ttyUSB0`、`/dev/ttyUSB1` |
+| 驱动      | Windows 需 CP210x 或 CH34x                       |
 
 `.sh` 中写死的 IDF 路径与串口编号属硬件配置，换机器必改。
 
@@ -172,10 +163,10 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 两套环境彼此独立。
 
-| 用途 | 环境 | 依赖 |
-|---|---|---|
-| 预处理 | Python 3.9+ | numpy、scipy、pandas、PyWavelets、loguru |
-| 模型 | Python 3.12/3.13 | `code/CSI-ID-model-code/requirements.txt` |
+| 用途  | 环境               | 依赖                                        |
+| --- | ---------------- | ----------------------------------------- |
+| 预处理 | Python 3.9+      | numpy、scipy、pandas、PyWavelets、loguru      |
+| 模型  | Python 3.12/3.13 | `code/CSI-ID-model-code/requirements.txt` |
 
 ```bash
 cd code/CSI-ID-model-code
