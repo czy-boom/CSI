@@ -534,9 +534,9 @@ def main():
         raise FileNotFoundError(f"Input folder not found; update INPUT_DIR: {INPUT_DIR}")
     inputs = []
     for index in DEVICE_IDS:
-        candidate = INPUT_DIR / f"{index:02d}.csv"
-        if not candidate.is_file() and (INPUT_DIR / f"{index:02d}.txt").is_file():
-            candidate = INPUT_DIR / f"{index:02d}.txt"
+        candidate = INPUT_DIR / f"DUT{index:02d}.csv"
+        if not candidate.is_file() and (INPUT_DIR / f"DUT{index:02d}.txt").is_file():
+            candidate = INPUT_DIR / f"DUT{index:02d}.txt"
         inputs.append(candidate)
     missing = [str(p) for p in inputs if not p.is_file()]
     if missing:

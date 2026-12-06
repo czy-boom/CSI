@@ -152,11 +152,11 @@ cd code/STA_CSI/STA
 ./gather_csi.sh       # 烧录 + 串口输出 tee 到文件
 ```
 
-**输出**：串口逐行输出 JSON，`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `01.csv`–`14.csv`，交给 `pre_fun.py`。
+**输出**：串口逐行输出 JSON，`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `DUT01.csv`–`DUT14.csv`，交给 `pre_fun.py`。
 
 ### pre_fun.py
 
-**输入**：逐行 JSON，文件名 `01.csv`–`14.csv`，每行含两个 132 元素数组。
+**输入**：逐行 JSON，文件名 `DUT01.csv`–`DUT14.csv`，每行含两个 132 元素数组。
 
 **配置**：改文件顶部四项，用相对路径。
 
@@ -206,7 +206,7 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 ```text
 ① 烧录 AP 与 STA（peer_ip 指向 STA）
-② 按场景摆位，采集得 01.csv … 14.csv
+② 按场景摆位，采集得 DUT01.csv … DUT14.csv
 ③ 改 pre_fun.py 四项 → python code/pre_fun.py
 ④ 将 pre_data/*.csv 整理为 200 列的 DUTxx.csv
 ⑤ 整理为 <AP 目录>/<场景>/DUTxx.csv
