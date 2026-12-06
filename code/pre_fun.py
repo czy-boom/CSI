@@ -61,7 +61,7 @@ def filter_csi_data(file_path: Dict[str, List[str]]) -> None:
             input_file = Path(input_file)
             device_id = re.search(r'\d+', input_file.name).group(0)
             source_bytes = input_file.read_bytes()
-            output_path = output_folder / f"DUT{device_id}.txt"
+            output_path = output_folder / f"DUT{device_id}.csv"
             source_line_numbers = []
             invalid_count = 0
             with output_path.open('w', encoding='utf-8') as outfile:
@@ -155,8 +155,8 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
 
     for folder_name, files in filepath.items():
         output_folder = OUTPUT_ROOT / "pre_data" / folder_name
-        if output_folder.exists() and any(output_folder.glob("*.npz")):
-            loguru.logger.info(f"Folder {folder_name} already has preprocessed npz files, skipping")
+        if output_folder.exists() and any(output_folder.glob("*.csv")):
+            loguru.logger.info(f"Folder {folder_name} already has preprocessed csv files, skipping")
             continue
 
         output_folder.mkdir(parents=True, exist_ok=True)
@@ -284,7 +284,19 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                 }
                 save_pearson_frames(destination, device_id, frame_data, summary)
                 if len(selected):
-                    np.savez(destination / f'DUT{device_id}.npz', **frame_data)
+                    _csv_path = destination / f'DUT{device_id}.csv'
+                    _ap, _sta = frame_data['ap'], frame_data['sta']
+                    _header = [f'{_side}_csi{_k}{_part}' for _side in ('AP', 'STA')
+                               for _k in range(_ap.shape[1]) for _part in ('imag', 'real')]
+                    _rows = np.empty((_ap.shape[0], 4 * _ap.shape[1]))
+                    _rows[:, 0:100:2] = _ap.imag
+                    _rows[:, 1:100:2] = _ap.real
+                    _rows[:, 100:200:2] = _sta.imag
+                    _rows[:, 101:200:2] = _sta.real
+                    with _csv_path.open('w', encoding='utf-8', newline='') as _stream:
+                        _writer = csv.writer(_stream)
+                        _writer.writerow(_header)
+                        _writer.writerows(_rows)
                 summaries.append(summary)
                 loguru.logger.info(
                     f"DUT{device_id} final threshold={threshold:.2f}, candidates={attempts[-1]['candidate_count']}, "
@@ -366,16 +378,41 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
         for input_path in files:
             device_id = re.search(r'\d+', str(Path(input_path).name)).group(0)
 
-            with np.load(input_path, allow_pickle=True) as data:
-                if 'ap' not in data or 'sta' not in data or 'pearson_coeffs' not in data:
-                    loguru.logger.warning(f"File {input_path} lacks required data, skipped")
-                    continue
+            _csv_file = Path(input_path)
+            _index_file = _csv_file.with_name(f"DUT{device_id}_frame_index.csv")
+            _report_file = _csv_file.with_name(f"DUT{device_id}_filter_report.json")
+            if not _csv_file.is_file() or not _index_file.is_file():
+                loguru.logger.warning(f"File {input_path} lacks required data, skipped")
+                continue
 
-                ap = data['ap']
-                sta = data['sta']
-                pearson_coeffs = data['pearson_coeffs']
+            with _csv_file.open(newline='', encoding='utf-8') as _stream:
+                _reader = csv.reader(_stream)
+                next(_reader, None)
+                _matrix = np.array([[float(_value) for _value in _row] for _row in _reader], dtype=float)
+            if _matrix.ndim != 2 or _matrix.shape[1] != 200:
+                loguru.logger.warning(f"File {input_path} lacks required data, skipped")
+                continue
 
-                device_threshold = float(data['pearson_threshold']) if 'pearson_threshold' in data else pearson_threshold
+            ap = _matrix[:, 1:100:2] + 1j * _matrix[:, 0:100:2]
+            sta = _matrix[:, 101:200:2] + 1j * _matrix[:, 100:200:2]
+
+            _pearson = []
+            with _index_file.open(newline='', encoding='utf-8-sig') as _stream:
+                _reader = csv.reader(_stream)
+                next(_reader, None)
+                for _row in _reader:
+                    _pearson.append(float(_row[5]))
+            pearson_coeffs = np.asarray(_pearson, dtype=float)
+            if pearson_coeffs.shape[0] != ap.shape[0]:
+                loguru.logger.warning(f"File {input_path} lacks required data, skipped")
+                continue
+
+            device_threshold = pearson_threshold
+            if _report_file.is_file():
+                try:
+                    device_threshold = float(json.loads(_report_file.read_text(encoding='utf-8'))['final_threshold'])
+                except (KeyError, ValueError, json.JSONDecodeError):
+                    device_threshold = pearson_threshold
                 if ap.shape[0] == 0:
                     loguru.logger.warning(f"Device DUT{device_id} has no data, skipping RFF")
                     continue
@@ -495,8 +532,8 @@ def main():
     import pywt
     if not INPUT_DIR.is_dir():
         raise FileNotFoundError(f"Input folder not found; update INPUT_DIR: {INPUT_DIR}")
-    inputs = [INPUT_DIR / f"{i:02d}.txt" if (INPUT_DIR / f"{i:02d}.txt").is_file()
-              else INPUT_DIR / f"{i:02d}.csv" for i in DEVICE_IDS]
+    inputs = [INPUT_DIR / f"{i:02d}.csv" if (INPUT_DIR / f"{i:02d}.csv").is_file()
+              else INPUT_DIR / f"{i:02d}.txt" for i in DEVICE_IDS]
     missing = [str(p) for p in inputs if not p.is_file()]
     if missing:
         raise FileNotFoundError("Missing input files; check DEVICE_IDS or file names:\n" + "\n".join(missing))
@@ -509,13 +546,13 @@ def main():
         filter_csi_data({GROUP_NAME: [str(p) for p in inputs]})
         def stage_files(folder, extension):
             return {GROUP_NAME: sorted(str(p) for p in (OUTPUT_ROOT / folder / GROUP_NAME).glob(extension))}
-        process_csi_data(stage_files("filtered", "*.txt"))
+        process_csi_data(stage_files("filtered", "*.csv"))
         summaries = csi_pre(stage_files("filtered", "*.npz"))
         loguru.logger.info("Final per-device thresholds:")
         for item in summaries:
             loguru.logger.info(f"{item['device']}: 0.88 -> {item['final_threshold']:.2f}, "
                                f"saved {item['saved_count']}/2000 frames, {item['status']}")
-        get_rff(stage_files("pre_data", "*.npz"), stacking=50)
+        get_rff(stage_files("pre_data", "*.csv"), stacking=50)
         produced = list((OUTPUT_ROOT / "data2" / GROUP_NAME).glob("*.npz"))
         loguru.logger.info(f"Done: {len(inputs)} input devices, {len(produced)} produced final RFF.")
         loguru.logger.info(f"Pearson-passed raw JSON and per-frame index: {OUTPUT_ROOT / 'pearson_filtered' / GROUP_NAME}")
