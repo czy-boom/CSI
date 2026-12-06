@@ -1,6 +1,6 @@
 # 代码运行流程
 
-从采集到出结果，代码由三部分组成：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。`figures/` 只交代采集环境，不在链路中。细节以各子项目的 README 为准，本文不重复。环境与配置统一放在第 7 节。
+从采集到出结果，代码由三部分组成：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。`figures/` 只交代采集环境，不在链路中。细节以各子项目的 README 为准，本文不重复。环境与配置统一放在第 6 节。
 
 ---
 
@@ -132,19 +132,9 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 ---
 
-## 6. 已知衔接问题
+## 6. 环境与配置
 
-| 问题                                                                   | 影响            | 处理                            |
-| -------------------------------------------------------------------- | ------------- | ----------------------------- |
-| 模型代码要 `zl / los / nolos / move`，仓库为 `Cabled / LoS / NLoS / Mobility` | 目录不存在，直接报错    | 改 `data.py` 的 `SCENES`，或建同义链接 |
-| 模型默认 `--ap-channel AP01-1` 并称"信道 1"，主 README 记"信道 11"                | 采集口径存疑        | 确认后缀是否为信道号                    |
-| npz → 200 列 CSV 导出缺失                                          | 无法端到端复现仓库 CSV | 补脚本                           |
-
----
-
-## 7. 环境与配置
-
-### 7.1 固件侧
+### 6.1 固件侧
 
 | 项目      | 要求                                             |
 | ------- | ---------------------------------------------- |
@@ -155,7 +145,7 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 `.sh` 中写死的 IDF 路径与串口编号属硬件配置，换机器必改。
 
-### 7.2 Python 侧
+### 6.2 Python 侧
 
 两套环境彼此独立。
 
@@ -169,7 +159,7 @@ cd code/CSI-ID-model-code
 python -m pip install -r requirements.txt
 ```
 
-### 7.3 目录与路径
+### 6.3 目录与路径
 
 ```
 CSI/
