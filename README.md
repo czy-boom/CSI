@@ -28,8 +28,18 @@ CSI/
 │   │   └── AP01-6/ … AP03-11/
 │   └── Preprocessed CSI/
 ├── code/
-│   ├── STA_CSI/                   ESP-IDF acquisition firmware (AP and STA projects)
-│   ├── CSI-ID-model-code/         identification, replay and evaluation code (see its README.md)
+│   ├── STA_CSI/                   ESP-IDF acquisition firmware
+│   │   ├── AP/                    SoftAP side: triggers captures, merges and prints
+│   │   ├── STA/                   station side: receives CSI and reports to the AP
+│   │   └── README.md
+│   ├── CSI-ID-model-code/         identification, replay and evaluation code
+│   │   ├── benchmark.py           compact MLP baseline
+│   │   ├── cabled_replay.py       cabled-reference replay model
+│   │   ├── data.py                window features, split and scene mapping
+│   │   ├── evaluate.py            evaluation pipeline and summaries
+│   │   ├── requirements.txt
+│   │   ├── verified_results/      per-direction, per-seed results
+│   │   └── README.md
 │   └── pre_fun.py                 preprocessing script
 ├── figures/                       photographs and layout schematics
 └── README.md
