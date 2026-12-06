@@ -1,19 +1,19 @@
 # CSI
 
-本数据集为 ESP32 采集的 2.4 GHz Wi-Fi 信道状态信息（CSI），用于射频指纹（RFF）识别与 CSI 感知研究。采集在信道 11、20 MHz 带宽（HT20）下进行，每条记录同时包含 AP 侧（ACK 帧）与 STA 侧（DATA 帧）的 CSI，两侧可逐帧对应。
+This dataset contains Wi-Fi Channel State Information (CSI) captured with ESP32 devices at 2.4 GHz, intended for radio frequency fingerprinting (RFF) and CSI sensing research. All acquisitions were performed on channel 11 with a 20 MHz bandwidth (HT20). Every record holds CSI from both link ends: the AP side, extracted from ACK frames, and the STA side, extracted from DATA frames issued by the AP. The two sides are aligned frame by frame.
 
-数据由 9 种 AP 配置、4 种传播条件（传导直连、视距、非视距、人体行走）与 14 个 DUT 交叉组成，每种组合 2000 帧，便于在同一受试对象上比较不同链路条件下的样本差异。仓库提供两个版本：原始版保留每帧的 RSSI、噪声底与两侧各 64 路子载波；预处理版去除这些元数据，选取 50 路子载波并完成功率归一化与相位校正。两版各 504 个 CSV。
+The dataset is organised as a full cross of 9 AP configurations, 4 propagation conditions (conducted, line-of-sight, non-line-of-sight, and human mobility) and 14 DUTs, with 2,000 frames retained for each combination. Two versions are provided: the raw version keeps the per-frame RSSI, noise floor and 64 subcarriers per side, while the preprocessed version drops those metadata, selects 50 subcarriers and applies power normalisation and phase correction. Each version contains 504 CSV files.
 
-下文依次说明六件事：
+The remainder of this document covers six topics:
 
-- **目录结构**：文件如何组织与命名
-- **实验设备与采集场景**：采集平台搭建与四种布局
-- **数据来源和实验数据**：采集设备、频点与子集划分
-- **数据集介绍**：传播场景与 AP 目录（表 A、表 B）
-- **字段说明**：两个版本的列定义
-- **采集环境**：采集参数与帧格式
+- **Directory structure**: how files are organised and named
+- **Experimental setup and acquisition scenarios**: the measurement platform and the four layouts
+- **Data source and experimental data**: hardware, frequency, and subset composition
+- **Dataset description**: propagation scenarios and AP directories (Tables A and B)
+- **Field description**: column definitions for both versions
+- **Acquisition parameters**: capture settings and frame format
 
-## 目录结构
+## Directory structure
 
 ```
 CSI/
@@ -27,95 +27,96 @@ CSI/
 │   │   └── AP01-6/ … AP03-11/
 │   └── Preprocessed CSI/
 ├── code/
-│   ├── STA_CSI/                   ESP-IDF 采集工程（AP、STA 两个工程）
-│   └── pre_fun.py                 预处理脚本
-├── figures/                       实验场景与采集场景示意图
+│   ├── STA_CSI/                   ESP-IDF acquisition firmware (AP and STA projects)
+│   ├── pre_fun.py                 preprocessing script
+│   └── benchmark.py               identification benchmark
+├── figures/                       photographs and layout schematics
 └── README.md
 ```
 
-文件路径规则为 `data/<版本>/<AP 目录>/<传播条件>/DUT<编号>.csv`，例如 `data/Raw CSI/AP01-1/LoS/DUT07.csv`。每个 AP 目录下固定有 `Cabled`、`LoS`、`NLoS`、`Mobility` 四个子目录，每个子目录含 14 个文件（DUT01–DUT14）。
+File paths follow the pattern `data/<version>/<AP directory>/<condition>/DUT<id>.csv`, for example `data/Raw CSI/AP01-1/LoS/DUT07.csv`. Each AP directory contains the four condition subdirectories (`Cabled`, `LoS`, `NLoS`, `Mobility`), and each of them holds 14 files (DUT01–DUT14).
 
-## 实验设备与采集场景
+## Experimental setup and acquisition scenarios
 
-### 实验设备
+### Experimental setup
 
-实际上行 CSI 采集平台的搭建方式：一组 STA 设备（对应数据中的 DUT01–DUT14）插电，AP 设备另经线缆接入同一台电脑，由主机侧程序统一触发与记录；图中终端窗口为采集过程中实时输出的 CSI 数据流。
+The uplink CSI measurement platform is assembled as follows. A set of STA boards (the DUTs, DUT01–DUT14) is powered on, and the AP board is connected to the same host computer over a cable. A host-side program triggers and records every capture, and the terminal window in the photograph shows the CSI stream being logged in real time.
 
-![实验设备](figures/experimental-setup.jpg)
+![Experimental setup](figures/experimental-setup.jpg)
 
-### 采集场景
+### Acquisition scenarios
 
-四种传播条件的布局示意：
+The second figure illustrates the four propagation layouts:
 
-- **(a) LoS**：AP 与 STA 分处同一房间两端，直射路径无遮挡。
-- **(b) NLoS**：两端分置房间两侧，直射路径被隔墙与家具阻断，信号仅经绕射与反射到达。
-- **(c) Move**：STA 由人携带绕 AP 环行，紫点为行进路径上的若干采样位置。
-- **(d) Cabled**：AP 与 STA 经同一根射频线连接，中间串接 30 dB 衰减器。
+- **(a) LoS**: the AP and the STA sit at opposite ends of the same room, and the direct path is unobstructed.
+- **(b) NLoS**: the two ends are placed on desks on opposite sides of a room. The direct path is blocked by a door and a wall, so signals reach the receiver only through diffraction and reflections.
+- **(c) Move**: a person carries the STA and walks around the AP; the purple dots mark successive sampling positions along the path.
+- **(d) Cabled**: the AP and the STA are joined by a single coaxial cable with a 30 dB attenuator in line.
 
-图中标注的布局与路径为示意，非严格比例。
+The layouts and the walking path are schematic and not drawn to scale.
 
-![采集场景](figures/acquisition-scenarios.png)
+![Acquisition scenarios](figures/acquisition-scenarios.png)
 
-## 数据来源和实验数据
+## Data source and experimental data
 
-采集使用 ESP32 开发板进行，AP 侧与 STA 侧各一块。数据在载波频率 2462 MHz、信道 11、采样带宽 20 MHz（HT20）的条件下采集。
+Acquisitions were carried out with ESP32 development boards, one on the AP side and one on the STA side. Data were captured at a carrier frequency of 2462 MHz (channel 11) with a sampling bandwidth of 20 MHz (HT20).
 
-该数据集包含 4 类传播条件的子集，覆盖 9 个 AP 配置，涵盖从理想的传导直连到室内视距、非视距遮挡以及人体行走引起的动态多径。每个子集包含 14 个 DUT（DUT01–DUT14）的样本，每个 DUT 保留 2000 帧。
+The dataset comprises four propagation subsets covering nine AP configurations, spanning an ideal conducted link, indoor line-of-sight, non-line-of-sight blockage and the dynamic multipath induced by a walking person. Each subset contains samples from 14 DUTs (DUT01–DUT14), with 2,000 frames retained per DUT.
 
-## 数据集介绍
+## Dataset description
 
-**表 A｜传播场景**
+**Table A | Propagation scenarios**
 
-| 场景 | 信道条件 | 运动状态 | DUT 数 |
+| Scenario | Channel condition | Motion | DUTs |
 |---|---|---|---|
-| `Cabled` | 传导直连：拆下双端天线，经 IPEX→SMA 尾线接同一根长同轴射频线，AP 端串接 30 dB 衰减器（30dB 8G） | 静止 | 14 |
-| `LoS` | 视距：AP–STA 距 1.5–2 m，同一水平线，直射路径无遮挡 | 静止 | 14 |
-| `NLoS` | 非视距：AP–STA 距 2–3 m，分置房间两侧桌面，直射路径被门体与墙体阻断，仅经绕射与多径反射 | 静止 | 14 |
-| `Mobility` | AP 与采集电脑固定于空置桌面，人手持 STA 在距 AP 约 2–3 m 处沿四周缓慢行走 | 移动，约 1 m/s；空间采样间隔名义 5 cm/帧，实测 11–12 cm/帧 | 14 |
+| `Cabled` | Conducted link: the antennas are removed from both ends, and IPEX-to-SMA pigtails connect the boards to one long coaxial cable, with a 30 dB attenuator (30dB 8G) in series at the AP end. | Stationary | 14 |
+| `LoS` | Line-of-sight: AP–STA separation of 1.5–2 m, both on the same horizontal plane, with an unobstructed direct path. | Stationary | 14 |
+| `NLoS` | Non-line-of-sight: separation of 2–3 m, the two ends placed on desks on opposite sides of a room; the direct path is blocked by a door and a wall, and signals arrive only through diffraction and multipath reflection. | Stationary | 14 |
+| `Mobility` | The AP and the acquisition PC are fixed on an empty desk; a person carries the STA and walks slowly around the AP at a distance of about 2–3 m. | Moving at about 1 m/s; nominal spatial sampling interval 5 cm per frame, measured 11–12 cm per frame | 14 |
 
-**表 B｜Raw AP 目录**
+**Table B | Raw AP directories**
 
-| 目录 | 说明 | 信道 / 带宽 | 完成时间 |
+| Directory | Notes | Channel / bandwidth | Date completed |
 |---|---|---|---|
-| `AP01-1` | AP设备1-1信道 | 11 / 20 MHz | 2026/10/3 |
-| `AP01-6` | AP设备1-6信道 | 11 / 20 MHz | 2026/10/5 |
-| `AP01-11` | AP设备1-11信道 | 11 / 20 MHz | 2026/10/7 |
-| `AP02-1` | AP设备2-1信道 | 11 / 20 MHz | 2026/10/9 |
-| `AP02-6` | AP设备2-6信道 | 11 / 20 MHz | 2026/10/11 |
-| `AP02-11` | AP设备2-11信道 | 11 / 20 MHz | 2026/10/13 |
-| `AP03-1` | AP设备3-1信道 | 11 / 20 MHz | 2026/10/15 |
-| `AP03-6` | AP设备3-6信道 | 11 / 20 MHz | 2026/10/17 |
-| `AP03-11` | AP设备3-11信道 | 11 / 20 MHz | 2026/10/19 |
+| `AP01-1` | AP device 1-1 | 11 / 20 MHz | 2026/10/3 |
+| `AP01-6` | AP device 1-6 | 11 / 20 MHz | 2026/10/5 |
+| `AP01-11` | AP device 1-11 | 11 / 20 MHz | 2026/10/7 |
+| `AP02-1` | AP device 2-1 | 11 / 20 MHz | 2026/10/9 |
+| `AP02-6` | AP device 2-6 | 11 / 20 MHz | 2026/10/11 |
+| `AP02-11` | AP device 2-11 | 11 / 20 MHz | 2026/10/13 |
+| `AP03-1` | AP device 3-1 | 11 / 20 MHz | 2026/10/15 |
+| `AP03-6` | AP device 3-6 | 11 / 20 MHz | 2026/10/17 |
+| `AP03-11` | AP device 3-11 | 11 / 20 MHz | 2026/10/19 |
 
-## 字段说明
+## Field description
 
-**Raw CSI（263 列）**
+**Raw CSI (263 columns)**
 
-| 列 | 含义 |
+| Column | Description |
 |---|---|
-| `frame_index_0based` | 帧序号，从 0 起 |
-| `AP_RSSI` / `AP_noise` / `AP_mark` | AP 侧 RSSI、噪声底、标记 |
-| `STA_RSSI` / `STA_noise` / `STA_mark` | STA 侧 RSSI、噪声底、标记 |
-| `AP_csi0imag` … `AP_csi63real` | AP 侧（ACK 帧）64 个子载波，虚 / 实部交错（128 列） |
-| `STA_csi0imag` … `STA_csi63real` | STA 侧（DATA 帧）64 个子载波，虚 / 实部交错（128 列） |
+| `frame_index_0based` | Frame index, starting from zero |
+| `AP_RSSI` / `AP_noise` / `AP_mark` | AP-side RSSI, noise floor and marker |
+| `STA_RSSI` / `STA_noise` / `STA_mark` | STA-side RSSI, noise floor and marker |
+| `AP_csi0imag` … `AP_csi63real` | AP side (ACK frames): 64 subcarriers with interleaved imaginary and real parts (128 columns) |
+| `STA_csi0imag` … `STA_csi63real` | STA side (DATA frames): 64 subcarriers with interleaved imaginary and real parts (128 columns) |
 
-**Preprocessed CSI（200 列）**
+**Preprocessed CSI (200 columns)**
 
-| 列 | 说明 |
+| Column | Description |
 |---|---|
-| `AP_csi0imag` … `AP_csi49real` | AP 侧 50 个子载波，虚 / 实部交错（100 列） |
-| `STA_csi0imag` … `STA_csi49real` | STA 侧 50 个子载波，虚 / 实部交错（100 列） |
+| `AP_csi0imag` … `AP_csi49real` | AP side: 50 subcarriers with interleaved imaginary and real parts (100 columns) |
+| `STA_csi0imag` … `STA_csi49real` | STA side: 50 subcarriers with interleaved imaginary and real parts (100 columns) |
 
-## 采集环境
+## Acquisition parameters
 
-| 项目 | 取值 |
+| Item | Value |
 |---|---|
-| 采集设备 | ESP32 开发板，AP 侧与 STA 侧各一块 |
-| 采集固件 | ESP-IDF v4.4.2；采集固件 `scan`，基于官方 Wi-Fi CSI 接口实现，未发现独立版本标记 |
-| 中心频率 / 信道 / 带宽 | 2462 MHz / 信道 11 / 20 MHz（HT20） |
-| 配置发射功率 | 20 dBm（芯片引脚传导级，PHY 上限） |
-| 测量帧类型 | AP 侧取控制帧 ACK；STA 侧取 AP 下发的 DATA 帧；不使用管理帧 |
-| CSI 载荷 | 每帧 128 B，即 LLTF 64 个采样点（−32…31），HT-LTF 被截断 |
-| 发包间隔 | 50 ms（目标 20 Hz） |
-| 有效采样率 | 约 8–9 Hz（受 UART 115200 速率限制） |
-| 序列号回绕 | 模 32768，约 27 min 回绕 |
+| Devices | ESP32 development boards, one on the AP side and one on the STA side |
+| Firmware | ESP-IDF v4.4.2; acquisition firmware `scan`, built on the official Wi-Fi CSI API, with no separate version tag found |
+| Carrier / channel / bandwidth | 2462 MHz / channel 11 / 20 MHz (HT20) |
+| Configured transmit power | 20 dBm (conducted at the chip pins, the PHY maximum) |
+| Measured frame types | AP side: ACK control frames; STA side: DATA frames issued by the AP; no management frames |
+| CSI payload | 128 bytes per frame, i.e. 64 LLTF samples (−32…31); the HT-LTF is truncated |
+| Transmit interval | 50 ms (20 Hz target) |
+| Effective sampling rate | about 8–9 Hz, limited by the 115200 baud UART |
+| Sequence number wrap-around | modulo 32768, about every 27 minutes |
