@@ -28,7 +28,7 @@ CSI/
 │   └── Preprocessed CSI/
 ├── code/
 │   ├── STA_CSI/                   ESP-IDF 采集固件（AP 与 STA 两个工程）
-│   ├── CSI-ID-model-code/         识别基准、回放与评估代码
+│   ├── CSI-ID-model-code/         识别基准、回放与评估代码（运行说明见其 README.md）
 │   └── pre_fun.py                 预处理脚本
 ├── figures/                       实拍照片与布局示意图
 └── README.md
