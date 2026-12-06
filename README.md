@@ -125,7 +125,7 @@ CSI/
 | 代码 | 位置 | 职责 | 产物 |
 |---|---|---|---|
 | `STA_CSI` | `code/STA_CSI/AP`、`STA` | 两端各自接收 CSI，网络交换后按行打印 | 逐行 JSON 文本 |
-| `pre_fun.py` | `code/pre_fun.py` | 清洗、复数复原、子载波选择、帧筛选 | `filtered/`、`pre_data/`、`data2/` |
+| `pre_fun.py` | `code/pre_fun.py` | 清洗、复数复原、子载波选择、帧筛选 | `pre_data/`、`data2/` |
 | `CSI-ID-model-code` | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测 | `results/*.csv` |
 
 ### STA_CSI
