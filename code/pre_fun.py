@@ -598,8 +598,9 @@ def main():
                      for name, paths in pre_files.items()}
         get_rff(pre_files, stacking=50)
         shutil.rmtree(OUTPUT_ROOT / "filtered", ignore_errors=True)
-        for leftover in list((OUTPUT_ROOT / "pre_data").rglob("*.txt")) + list((OUTPUT_ROOT / "pre_data").rglob("*.json")):
-            leftover.unlink(missing_ok=True)
+        for leftover in (OUTPUT_ROOT / "pre_data").rglob("*"):
+            if leftover.is_file() and not re.fullmatch(r"DUT\d+\.csv", leftover.name):
+                leftover.unlink(missing_ok=True)
         produced = list((OUTPUT_ROOT / "data2" / GROUP_NAME).glob("*.npz"))
         loguru.logger.info(f"Done: {len(inputs)} input devices, {len(produced)} produced final RFF.")
         loguru.logger.info(f"Pearson-passed raw JSON and per-frame index: {OUTPUT_ROOT / 'pearson_filtered' / GROUP_NAME}")
