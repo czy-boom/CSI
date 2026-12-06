@@ -53,7 +53,7 @@ CSI/
 
 上行 CSI 测量平台按以下方式搭建：一组 STA 板（即数据中的 DUT01–DUT14）通电工作，AP 板经线缆接入同一台主机。主机侧程序负责触发并记录每一次采集，照片中的终端窗口显示的是实时写入的 CSI 数据流。
 
-![实验设备](https://raw.githubusercontent.com/czy-boom/CSI/main/figures/experimental-setup.jpg)
+![实验设备](figures/experimental-setup.jpg)
 
 ### 采集场景
 
@@ -66,7 +66,7 @@ CSI/
 
 图中的布局与行走路径为示意，非按比例绘制。
 
-![采集场景](https://raw.githubusercontent.com/czy-boom/CSI/main/figures/acquisition-scenarios.png)
+![采集场景](figures/acquisition-scenarios.png)
 
 ## 数据来源和实验数据
 
