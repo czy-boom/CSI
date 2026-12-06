@@ -4,13 +4,14 @@
 
 数据由 9 种 AP 配置、4 种传播条件（传导直连、视距、非视距、人体移动）与 14 个 DUT 交叉组成，每种组合保留 2000 帧。仓库提供两个版本：原始版保留每帧的 RSSI、噪声底与两侧各 64 路子载波；预处理版去除这些元数据，选取 50 路子载波并完成功率归一化与相位校正。两版各含 504 个 CSV 文件。
 
-下文依次说明六件事：
+下文依次说明七件事：
 
 - **目录结构**：文件如何组织与命名
 - **实验设备与采集场景**：测量平台搭建与四种布局
 - **数据来源和实验数据**：硬件、频点与子集构成
 - **数据集介绍**：传播场景与 AP 目录（表 A、表 B）
 - **字段说明**：两个版本的列定义
+- **代码与运行流程**：采集、预处理与识别三段链路
 - **采集参数**：采集设置与帧格式
 
 ## 目录结构
@@ -106,6 +107,127 @@ CSI/
 |---|---|
 | `AP_csi0imag` … `AP_csi49real` | AP 侧：50 个子载波，虚部与实部交错排列（100 列） |
 | `STA_csi0imag` … `STA_csi49real` | STA 侧：50 个子载波，虚部与实部交错排列（100 列） |
+
+## 代码与运行流程
+
+从采集到出结果，代码由三部分组成：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。
+
+| 代码 | 位置 | 职责 | 产物 |
+|---|---|---|---|
+| `STA_CSI` | `code/STA_CSI/AP`、`STA` | 两端各自接收 CSI，网络交换后按行打印 | 逐行 JSON 文本 |
+| `pre_fun.py` | `code/pre_fun.py` | 清洗、复数复原、子载波选择、帧筛选 | `filtered/`、`pre_data/`、`data2/` |
+| `CSI-ID-model-code` | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测 | `results/*.csv` |
+
+### STA_CSI
+
+**配置**：唯一入口是 `AP/main/config.ini`。
+
+```ini
+[esp]
+esp_wifi_ssid=example_ssid_cxd
+[app]
+role_index=0
+mode_index=0
+peer_ip=192.168.31.5
+```
+
+**运行**
+
+```bash
+cd code/STA_CSI/AP
+./flash.sh            # fullclean + build + 烧录
+./monitor.sh          # 查看串口输出
+
+cd code/STA_CSI/STA
+./gather_csi.sh       # 烧录 + 串口输出 tee 到文件
+```
+
+**输出**：串口逐行输出 JSON，`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `01.txt`–`14.txt`，交给 `pre_fun.py`。
+
+### pre_fun.py
+
+**输入**：逐行 JSON，文件名 `01.txt`–`14.txt`（同名 `.csv` 优先读 `.txt`），每行含两个 132 元素数组。
+
+**配置**：改文件顶部四项，用相对路径。
+
+```python
+INPUT_DIR   = Path("data/raw/AP01-1/LoS")
+OUTPUT_BASE = Path("outputs")
+GROUP_NAME  = "los"
+DEVICE_IDS  = range(1, 15)
+```
+
+**运行**
+
+```bash
+python code/pre_fun.py
+```
+
+每次运行新建时间戳目录，不覆盖旧结果；同名分组已存在则跳过。
+
+**产物**
+
+| 产物 | 内容 | 去向 |
+|---|---|---|
+| `pre_data/DUTxx.npz` | 2000 帧 × 50 路，含质量指标与阈值 | 导出 CSV |
+
+### CSI-ID-model-code
+
+**输入**：`data/Preprocessed CSI/<AP 目录>/<场景>/DUTxx.csv`。只取 AP 侧 50 组实部/虚部，要求恰为 2000 行、100 列且无非有限值。
+
+**运行**
+
+```bash
+cd code/CSI-ID-model-code
+
+python benchmark.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
+python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
+```
+
+**输出**：`results/benchmark/` 与 `results/cabled_replay/` 各三个文件。
+
+| 文件 | 内容 |
+|---|---|
+| `predictions.csv` | 逐窗口预测（源、目标、种子、真值、预测） |
+| `scores_by_seed.csv` | 每方向每种子准确率 |
+| `summary.csv` | 方向汇总（均值、标准差） |
+
+### 端到端复现
+
+```text
+① 烧录 AP 与 STA（peer_ip 指向 STA）
+② 按场景摆位，采集得 01.txt … 14.txt
+③ 改 pre_fun.py 四项 → python code/pre_fun.py
+④ 由 pre_data/*.npz 导出 200 列 CSV（需自行补脚本）
+⑤ 整理为 <AP 目录>/<场景>/DUTxx.csv
+⑥ cd code/CSI-ID-model-code → 跑 benchmark.py / cabled_replay.py
+⑦ 对照论文数值
+```
+
+### 环境与配置
+
+**固件侧**
+
+| 项目 | 要求 |
+|---|---|
+| ESP-IDF | v4.4.2，`idf.py` 可用 |
+| 环境激活 | `. $HOME/esp/esp-idf/export.sh`，路径按本机改 |
+| 串口 | AP、STA 各占一个，脚本默认 `/dev/ttyUSB0`、`/dev/ttyUSB1` |
+| 驱动 | Windows 需 CP210x 或 CH34x |
+
+`.sh` 中写死的 IDF 路径与串口编号属硬件配置，换机器必改。
+
+**Python 侧**
+
+| 用途 | 环境 | 依赖 |
+|---|---|---|
+| 预处理 | Python 3.9+ | numpy、scipy、pandas、PyWavelets、loguru |
+| 模型 | Python 3.12/3.13 | `code/CSI-ID-model-code/requirements.txt` |
+
+```bash
+cd code/CSI-ID-model-code
+python -m pip install -r requirements.txt
+```
 
 ## 采集参数
 
