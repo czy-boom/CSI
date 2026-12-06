@@ -110,8 +110,6 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 | `scores_by_seed.csv` | 每方向每种子准确率            |
 | `summary.csv`        | 方向汇总（均值、标准差）         |
 
-可与 `verified_results/` 的四个同类 CSV 对照。
-
 ### 4.4 细节
 
 特征、窗口划分、超参、模型结构、融合权重见该目录 `README.md`。
@@ -127,7 +125,7 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 ④ 由 pre_data/*.npz 导出 200 列 CSV（需自行补脚本）
 ⑤ 整理为 <AP 目录>/<场景>/DUTxx.csv
 ⑥ cd code/CSI-ID-model-code → 跑 benchmark.py / cabled_replay.py
-⑦ 对照 verified_results/ 或论文数值
+⑦ 对照论文数值
 ```
 
 ---
