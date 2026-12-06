@@ -6,6 +6,7 @@ import re
 import json
 import csv
 import hashlib
+import shutil
 import numpy as np
 from datetime import datetime
 from scipy.stats import pearsonr, rankdata
@@ -274,7 +275,7 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                         f"{attempt['candidate_count']} frames pass")
                 final_indices = effective_index[selected]
                 status = 'ok' if len(selected) == TARGET_FRAMES else 'insufficient'
-                destination = output_folder if status == 'ok' else OUTPUT_ROOT / 'insufficient_data' / folder_name
+                destination = output_folder
                 destination.mkdir(parents=True, exist_ok=True)
                 source_lines = data['source_line_numbers']
                 if source_lines.shape != (len(ap_data),):
@@ -593,11 +594,12 @@ def main():
             loguru.logger.info(f"{item['device']}: 0.88 -> {item['final_threshold']:.2f}, "
                                f"saved {item['saved_count']}/2000 frames, {item['status']}")
         get_rff(stage_files("pre_data", "*.csv"), stacking=50)
+        shutil.rmtree(OUTPUT_ROOT / "filtered", ignore_errors=True)
         produced = list((OUTPUT_ROOT / "data2" / GROUP_NAME).glob("*.npz"))
         loguru.logger.info(f"Done: {len(inputs)} input devices, {len(produced)} produced final RFF.")
         loguru.logger.info(f"Pearson-passed raw JSON and per-frame index: {OUTPUT_ROOT / 'pearson_filtered' / GROUP_NAME}")
         if len(produced) < len(inputs):
-            loguru.logger.warning("Some devices produced no RFF; check device_selection_summary.csv and insufficient_data. Pearson floor 0.03, three quality gates unchanged.")
+            loguru.logger.warning("Some devices produced no RFF; check device_selection_summary.csv and pre_data. Pearson floor 0.03, three quality gates unchanged.")
         print(f"Results: {OUTPUT_ROOT}")
     finally:
         loguru.logger.remove(sink)
