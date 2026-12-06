@@ -28,8 +28,8 @@ CSI/
 │   └── Preprocessed CSI/
 ├── code/
 │   ├── STA_CSI/                   ESP-IDF acquisition firmware (AP and STA projects)
-│   ├── pre_fun.py                 preprocessing script
-│   └── benchmark.py               identification benchmark
+│   ├── CSI-ID-model-code/         identification benchmark, replay and evaluation code
+│   └── pre_fun.py                 preprocessing script
 ├── figures/                       photographs and layout schematics
 └── README.md
 ```
