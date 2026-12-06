@@ -1,20 +1,20 @@
 # CSI
 
-本数据集为 ESP32 采集的 2.4 GHz Wi-Fi 信道状态信息（CSI），用于射频指纹（RFF）识别与 CSI 感知研究。采集均在信道 11、20 MHz 带宽（HT20）下进行。每条记录同时包含链路两端的 CSI：AP 侧取自 ACK 帧，STA 侧取自 AP 下发的 DATA 帧，两侧逐帧对齐。
+This dataset contains 2.4 GHz Wi-Fi Channel State Information (CSI) captured with ESP32 devices, intended for radio frequency fingerprinting (RFF) and CSI sensing research. All acquisitions were performed on channel 11 with a 20 MHz bandwidth (HT20). Every record holds CSI from both ends of the link: the AP side, taken from ACK frames, and the STA side, taken from the DATA frames issued by the AP; the two sides are aligned frame by frame.
 
-数据由 9 种 AP 配置、4 种传播条件（传导直连、视距、非视距、人体移动）与 14 个 DUT 交叉组成，每种组合保留 2000 帧。仓库提供两个版本：原始版保留每帧的 RSSI、噪声底与两侧各 64 路子载波；预处理版去除这些元数据，选取 50 路子载波并完成功率归一化与相位校正。两版各含 504 个 CSV 文件。
+The data form a full cross of 9 AP configurations, 4 propagation conditions (conducted, line-of-sight, non-line-of-sight, and human mobility) and 14 DUTs, with 2,000 frames retained for each combination. Two versions are provided: the raw version keeps the per-frame RSSI, noise floor and 64 subcarriers per side, while the preprocessed version drops those metadata, selects 50 subcarriers and applies power normalisation and phase correction. Each version contains 504 CSV files.
 
-下文依次说明七件事：
+The remainder of this document covers seven topics:
 
-- **目录结构**：文件如何组织与命名
-- **实验设备与采集场景**：测量平台搭建与四种布局
-- **数据来源和实验数据**：硬件、频点与子集构成
-- **数据集介绍**：传播场景与 AP 目录（表 A、表 B）
-- **字段说明**：两个版本的列定义
-- **代码与运行流程**：采集、预处理与识别三段链路
-- **采集参数**：采集设置与帧格式
+- **Directory structure**: how files are organised and named
+- **Experimental setup and acquisition scenarios**: the measurement platform and the four layouts
+- **Data source and experimental data**: hardware, frequency and subset composition
+- **Dataset description**: propagation scenarios and AP directories (Tables A and B)
+- **Field description**: column definitions for both versions
+- **Code and workflow**: acquisition, preprocessing and identification
+- **Acquisition parameters**: capture settings and frame format
 
-## 目录结构
+## Directory structure
 
 ```
 CSI/
@@ -28,99 +28,99 @@ CSI/
 │   │   └── AP01-6/ … AP03-11/
 │   └── Preprocessed CSI/
 ├── code/
-│   ├── STA_CSI/                   ESP-IDF 采集固件（AP 与 STA 两个工程）
-│   ├── CSI-ID-model-code/         识别基准、回放与评估代码（运行说明见其 README.md）
-│   └── pre_fun.py                 预处理脚本
-├── figures/                       实拍照片与布局示意图
+│   ├── STA_CSI/                   ESP-IDF acquisition firmware (AP and STA projects)
+│   ├── CSI-ID-model-code/         identification, replay and evaluation code (see its README.md)
+│   └── pre_fun.py                 preprocessing script
+├── figures/                       photographs and layout schematics
 └── README.md
 ```
 
-文件路径规则为 `data/<版本>/<AP 目录>/<传播条件>/DUT<编号>.csv`，例如 `data/Raw CSI/AP01-1/LoS/DUT07.csv`。每个 AP 目录下含 `Cabled`、`LoS`、`NLoS`、`Mobility` 四个条件子目录，每个子目录含 14 个文件（DUT01–DUT14）。
+File paths follow the pattern `data/<version>/<AP directory>/<condition>/DUT<id>.csv`, for example `data/Raw CSI/AP01-1/LoS/DUT07.csv`. Each AP directory holds the four condition subdirectories (`Cabled`, `LoS`, `NLoS`, `Mobility`), and each of them contains 14 files (DUT01–DUT14).
 
-## 实验设备与采集场景
+## Experimental setup and acquisition scenarios
 
-### 实验设备
+### Experimental setup
 
-上行 CSI 测量平台按以下方式搭建：一组 STA 板（即数据中的 DUT01–DUT14）通电工作，AP 板经线缆接入同一台主机。主机侧程序负责触发并记录每一次采集，照片中的终端窗口显示的是实时写入的 CSI 数据流。
+The uplink CSI measurement platform is assembled as follows. A set of STA boards (the DUTs, DUT01–DUT14) is powered on, and the AP board is connected to the same host computer by cable. A host-side program triggers and records every capture, and the terminal window in the photograph shows the CSI stream being written in real time.
 
-![实验设备](figures/experimental-setup.jpg)
+![Experimental setup](figures/experimental-setup.jpg)
 
-### 采集场景
+### Acquisition scenarios
 
-第二张图给出四种传播布局：
+The second figure shows the four propagation layouts:
 
-- **(a) LoS**：AP 与 STA 位于同一房间两端，直射路径无遮挡。
-- **(b) NLoS**：两端分置于房间两侧的桌面上，直射路径被门与墙体阻断，信号仅经绕射与反射到达接收端。
-- **(c) Move**：人携带 STA 绕 AP 行走，紫色圆点标出路径上的若干采样位置。
-- **(d) Cabled**：AP 与 STA 经同一根同轴射频线连接，中间串接 30 dB 衰减器。
+- **(a) LoS**: the AP and the STA sit at opposite ends of the same room, and the direct path is unobstructed.
+- **(b) NLoS**: the two ends are placed on desks on opposite sides of a room. The direct path is blocked by a door and a wall, so signals reach the receiver only through diffraction and reflection.
+- **(c) Move**: a person carries the STA and walks around the AP; the purple dots mark sampling positions along the path.
+- **(d) Cabled**: the AP and the STA are joined by a single coaxial RF cable with a 30 dB attenuator in line.
 
-图中的布局与行走路径为示意，非按比例绘制。
+The layouts and the walking path are schematic and not drawn to scale.
 
-![采集场景](figures/acquisition-scenarios.png)
+![Acquisition scenarios](figures/acquisition-scenarios.png)
 
-## 数据来源和实验数据
+## Data source and experimental data
 
-采集使用 ESP32 开发板进行，AP 侧与 STA 侧各一块。数据在载波频率 2462 MHz（信道 11）、采样带宽 20 MHz（HT20）的条件下采集。
+Acquisitions were carried out with ESP32 development boards, one on the AP side and one on the STA side. Data were captured at a carrier frequency of 2462 MHz (channel 11) with a sampling bandwidth of 20 MHz (HT20).
 
-数据集包含四类传播子集，覆盖 9 种 AP 配置，范围从理想的传导直连，到室内视距、非视距遮挡，以及行走的人所引起的动态多径。每个子集含 14 个 DUT（DUT01–DUT14）的样本，每个 DUT 保留 2000 帧。
+The dataset comprises four propagation subsets covering nine AP configurations, spanning an ideal conducted link, indoor line-of-sight, non-line-of-sight blockage and the dynamic multipath induced by a walking person. Each subset contains samples from 14 DUTs (DUT01–DUT14), with 2,000 frames retained per DUT.
 
-## 数据集介绍
+## Dataset description
 
-**表 A｜传播场景**
+**Table A | Propagation scenarios**
 
-| 场景 | 信道条件 | 运动状态 | DUT 数 |
+| Scenario | Channel condition | Motion | DUTs |
 |---|---|---|---|
-| `Cabled` | 传导直连：拆下两端天线，经 IPEX→SMA 尾线将两块板接入同一根长同轴射频线，AP 端串接 30 dB 衰减器（30dB 8G）。 | 静止 | 14 |
-| `LoS` | 视距：AP–STA 间距 1.5–2 m，位于同一水平面，直射路径无遮挡。 | 静止 | 14 |
-| `NLoS` | 非视距：间距 2–3 m，两端分置房间两侧桌面；直射路径被门与墙体阻断，信号仅经绕射与多径反射到达。 | 静止 | 14 |
-| `Mobility` | AP 与采集电脑固定于空置桌面；人携带 STA，在距 AP 约 2–3 m 处绕行。 | 移动，约 1 m/s；空间采样间隔名义 5 cm/帧，实测 11–12 cm/帧 | 14 |
+| `Cabled` | Conducted link: the antennas are removed from both ends, IPEX-to-SMA pigtails connect the two boards to one long coaxial RF cable, and a 30 dB attenuator (30dB 8G) is inserted at the AP end. | Stationary | 14 |
+| `LoS` | Line-of-sight: AP–STA separation of 1.5–2 m on the same horizontal plane, with an unobstructed direct path. | Stationary | 14 |
+| `NLoS` | Non-line-of-sight: separation of 2–3 m, the two ends placed on desks on opposite sides of a room; the direct path is blocked by a door and a wall, and signals arrive only through diffraction and multipath reflection. | Stationary | 14 |
+| `Mobility` | The AP and the acquisition PC are fixed on an empty desk; a person carries the STA and walks around the AP at a distance of about 2–3 m. | Moving at about 1 m/s; nominal spatial sampling interval 5 cm per frame, measured 11–12 cm per frame | 14 |
 
-**表 B｜Raw AP 目录**
+**Table B | Raw AP directories**
 
-| 目录 | 说明 | 信道 / 带宽 | 完成时间 |
+| Directory | Notes | Channel / bandwidth | Date completed |
 |---|---|---|---|
-| `AP01-1` | AP 设备 1-1 | 11 / 20 MHz | 2026/10/3 |
-| `AP01-6` | AP 设备 1-6 | 11 / 20 MHz | 2026/10/5 |
-| `AP01-11` | AP 设备 1-11 | 11 / 20 MHz | 2026/10/7 |
-| `AP02-1` | AP 设备 2-1 | 11 / 20 MHz | 2026/10/9 |
-| `AP02-6` | AP 设备 2-6 | 11 / 20 MHz | 2026/10/11 |
-| `AP02-11` | AP 设备 2-11 | 11 / 20 MHz | 2026/10/13 |
-| `AP03-1` | AP 设备 3-1 | 11 / 20 MHz | 2026/10/15 |
-| `AP03-6` | AP 设备 3-6 | 11 / 20 MHz | 2026/10/17 |
-| `AP03-11` | AP 设备 3-11 | 11 / 20 MHz | 2026/10/19 |
+| `AP01-1` | AP device 1-1 | 11 / 20 MHz | 2026/10/3 |
+| `AP01-6` | AP device 1-6 | 11 / 20 MHz | 2026/10/5 |
+| `AP01-11` | AP device 1-11 | 11 / 20 MHz | 2026/10/7 |
+| `AP02-1` | AP device 2-1 | 11 / 20 MHz | 2026/10/9 |
+| `AP02-6` | AP device 2-6 | 11 / 20 MHz | 2026/10/11 |
+| `AP02-11` | AP device 2-11 | 11 / 20 MHz | 2026/10/13 |
+| `AP03-1` | AP device 3-1 | 11 / 20 MHz | 2026/10/15 |
+| `AP03-6` | AP device 3-6 | 11 / 20 MHz | 2026/10/17 |
+| `AP03-11` | AP device 3-11 | 11 / 20 MHz | 2026/10/19 |
 
-## 字段说明
+## Field description
 
-**Raw CSI（263 列）**
+**Raw CSI (263 columns)**
 
-| 列 | 含义 |
+| Column | Description |
 |---|---|
-| `frame_index_0based` | 帧序号，从 0 起 |
-| `AP_RSSI` / `AP_noise` / `AP_mark` | AP 侧 RSSI、噪声底与标记 |
-| `STA_RSSI` / `STA_noise` / `STA_mark` | STA 侧 RSSI、噪声底与标记 |
-| `AP_csi0imag` … `AP_csi63real` | AP 侧（ACK 帧）：64 个子载波，虚部与实部交错排列（128 列） |
-| `STA_csi0imag` … `STA_csi63real` | STA 侧（DATA 帧）：64 个子载波，虚部与实部交错排列（128 列） |
+| `frame_index_0based` | Frame index, starting from zero |
+| `AP_RSSI` / `AP_noise` / `AP_mark` | AP-side RSSI, noise floor and marker |
+| `STA_RSSI` / `STA_noise` / `STA_mark` | STA-side RSSI, noise floor and marker |
+| `AP_csi0imag` … `AP_csi63real` | AP side (ACK frames): 64 subcarriers with interleaved imaginary and real parts (128 columns) |
+| `STA_csi0imag` … `STA_csi63real` | STA side (DATA frames): 64 subcarriers with interleaved imaginary and real parts (128 columns) |
 
-**Preprocessed CSI（200 列）**
+**Preprocessed CSI (200 columns)**
 
-| 列 | 含义 |
+| Column | Description |
 |---|---|
-| `AP_csi0imag` … `AP_csi49real` | AP 侧：50 个子载波，虚部与实部交错排列（100 列） |
-| `STA_csi0imag` … `STA_csi49real` | STA 侧：50 个子载波，虚部与实部交错排列（100 列） |
+| `AP_csi0imag` … `AP_csi49real` | AP side: 50 subcarriers with interleaved imaginary and real parts (100 columns) |
+| `STA_csi0imag` … `STA_csi49real` | STA side: 50 subcarriers with interleaved imaginary and real parts (100 columns) |
 
-## 代码与运行流程
+## Code and workflow
 
-从采集到出结果，代码由三部分组成：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。
+From acquisition to results, the code is organised in three parts: `code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`.
 
-| 代码 | 位置 | 职责 | 产物 |
+| Code | Location | Role | Output |
 |---|---|---|---|
-| `STA_CSI` | `code/STA_CSI/AP`、`STA` | 两端各自接收 CSI，网络交换后按行打印 | 逐行 JSON 文本 |
-| `pre_fun.py` | `code/pre_fun.py` | 清洗、复数复原、子载波选择、帧筛选 | `filtered/`、`pre_data/`、`data2/` |
-| `CSI-ID-model-code` | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测 | `results/*.csv` |
+| `STA_CSI` | `code/STA_CSI/AP`, `STA` | both ends receive CSI, exchange it over the network and print one record per line | line-delimited JSON |
+| `pre_fun.py` | `code/pre_fun.py` | cleaning, complex reconstruction, subcarrier selection, frame filtering | `filtered/`, `pre_data/`, `data2/` |
+| `CSI-ID-model-code` | `code/CSI-ID-model-code/` | windowing, training, matched-condition and cross-scene evaluation | `results/*.csv` |
 
 ### STA_CSI
 
-**配置**：唯一入口是 `AP/main/config.ini`。
+**Configuration**: the single entry point is `AP/main/config.ini`.
 
 ```ini
 [esp]
@@ -131,24 +131,24 @@ mode_index=0
 peer_ip=192.168.31.5
 ```
 
-**运行**
+**Running**
 
 ```bash
 cd code/STA_CSI/AP
-./flash.sh            # fullclean + build + 烧录
-./monitor.sh          # 查看串口输出
+./flash.sh            # fullclean + build + flash
+./monitor.sh          # watch the serial output
 
 cd code/STA_CSI/STA
-./gather_csi.sh       # 烧录 + 串口输出 tee 到文件
+./gather_csi.sh       # flash + tee serial output to a file
 ```
 
-**输出**：串口逐行输出 JSON，`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `01.txt`–`14.txt`，交给 `pre_fun.py`。
+**Output**: one JSON object per line on the serial port, with `AP_csiArray` and `STA_csiArray` holding 132 elements each, the first four of which are not CSI. The dumped files are named `01.txt`–`14.txt` by device number and passed to `pre_fun.py`.
 
 ### pre_fun.py
 
-**输入**：逐行 JSON，文件名 `01.txt`–`14.txt`（同名 `.csv` 优先读 `.txt`），每行含两个 132 元素数组。
+**Input**: line-delimited JSON named `01.txt`–`14.txt` (a `.csv` of the same name is read only when the `.txt` is absent), each line holding the two 132-element arrays.
 
-**配置**：改文件顶部四项，用相对路径。
+**Configuration**: edit the four entries at the top of the file, using relative paths.
 
 ```python
 INPUT_DIR   = Path("data/raw/AP01-1/LoS")
@@ -157,25 +157,25 @@ GROUP_NAME  = "LoS"
 DEVICE_IDS  = range(1, 15)
 ```
 
-**运行**
+**Running**
 
 ```bash
 python code/pre_fun.py
 ```
 
-每次运行新建时间戳目录，不覆盖旧结果；同名分组已存在则跳过。
+Each run creates a timestamped directory, so earlier results are never overwritten; a group that already exists is skipped.
 
-**产物**
+**Output**
 
-| 产物 | 内容 | 去向 |
+| Artefact | Content | Destination |
 |---|---|---|
-| `pre_data/DUTxx.npz` | 2000 帧 × 50 路，含质量指标与阈值 | 导出 CSV |
+| `pre_data/DUTxx.npz` | 2,000 frames × 50 subcarriers, with quality metrics and thresholds | exported to CSV |
 
 ### CSI-ID-model-code
 
-**输入**：`data/Preprocessed CSI/<AP 目录>/<场景>/DUTxx.csv`。只取 AP 侧 50 组实部/虚部，要求恰为 2000 行、100 列且无非有限值。
+**Input**: `data/Preprocessed CSI/<AP directory>/<scene>/DUTxx.csv`. Only the 50 real/imaginary pairs of the AP side are read, and each file must hold exactly 2,000 rows and 100 columns with no non-finite values.
 
-**运行**
+**Running**
 
 ```bash
 cd code/CSI-ID-model-code
@@ -184,61 +184,61 @@ python benchmark.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 ```
 
-**输出**：`results/benchmark/` 与 `results/cabled_replay/` 各三个文件。
+**Output**: three files each in `results/benchmark/` and `results/cabled_replay/`.
 
-| 文件 | 内容 |
+| File | Content |
 |---|---|
-| `predictions.csv` | 逐窗口预测（源、目标、种子、真值、预测） |
-| `scores_by_seed.csv` | 每方向每种子准确率 |
-| `summary.csv` | 方向汇总（均值、标准差） |
+| `predictions.csv` | per-window predictions (source, target, seed, truth, prediction) |
+| `scores_by_seed.csv` | accuracy per direction and seed |
+| `summary.csv` | per-direction summary (mean, standard deviation) |
 
-### 端到端复现
+### End-to-end reproduction
 
 ```text
-① 烧录 AP 与 STA（peer_ip 指向 STA）
-② 按场景摆位，采集得 01.txt … 14.txt
-③ 改 pre_fun.py 四项 → python code/pre_fun.py
-④ 由 pre_data/*.npz 导出 200 列 CSV（需自行补脚本）
-⑤ 整理为 <AP 目录>/<场景>/DUTxx.csv
-⑥ cd code/CSI-ID-model-code → 跑 benchmark.py / cabled_replay.py
-⑦ 对照论文数值
+1  Flash the AP and STA boards (peer_ip points to the STA)
+2  Arrange the scene, capture, obtain 01.txt … 14.txt
+3  Edit the four entries in pre_fun.py, then run python code/pre_fun.py
+4  Export the 200-column CSV from pre_data/*.npz (script not included)
+5  Arrange the files as <AP directory>/<scene>/DUTxx.csv
+6  cd code/CSI-ID-model-code and run benchmark.py / cabled_replay.py
+7  Compare against the values reported in the paper
 ```
 
-### 环境与配置
+### Environment and configuration
 
-**固件侧**
+**Firmware side**
 
-| 项目 | 要求 |
+| Item | Requirement |
 |---|---|
-| ESP-IDF | v4.4.2，`idf.py` 可用 |
-| 环境激活 | `. $HOME/esp/esp-idf/export.sh`，路径按本机改 |
-| 串口 | AP、STA 各占一个，脚本默认 `/dev/ttyUSB0`、`/dev/ttyUSB1` |
-| 驱动 | Windows 需 CP210x 或 CH34x |
+| ESP-IDF | v4.4.2 with `idf.py` available |
+| Environment | activated by `. $HOME/esp/esp-idf/export.sh`; adjust the path |
+| Serial ports | one for the AP and one for the STA, `/dev/ttyUSB0` and `/dev/ttyUSB1` by default |
+| Driver | CP210x or CH34x on Windows |
 
-`.sh` 中写死的 IDF 路径与串口编号属硬件配置，换机器必改。
+The IDF path and port numbers hard-coded in the `.sh` scripts are hardware settings and must be changed on another machine.
 
-**Python 侧**
+**Python side**
 
-| 用途 | 环境 | 依赖 |
+| Purpose | Environment | Dependencies |
 |---|---|---|
-| 预处理 | Python 3.9+ | numpy、scipy、pandas、PyWavelets、loguru |
-| 模型 | Python 3.12/3.13 | `code/CSI-ID-model-code/requirements.txt` |
+| Preprocessing | Python 3.9+ | numpy, scipy, pandas, PyWavelets, loguru |
+| Models | Python 3.12 or 3.13 | `code/CSI-ID-model-code/requirements.txt` |
 
 ```bash
 cd code/CSI-ID-model-code
 python -m pip install -r requirements.txt
 ```
 
-## 采集参数
+## Acquisition parameters
 
-| 项目 | 取值 |
+| Item | Value |
 |---|---|
-| 采集设备 | ESP32 开发板，AP 侧与 STA 侧各一块 |
-| 固件 | ESP-IDF v4.4.2；采集固件 `scan`，基于官方 Wi-Fi CSI 接口实现，未见独立版本标记 |
-| 载频 / 信道 / 带宽 | 2462 MHz / 信道 11 / 20 MHz（HT20） |
-| 配置发射功率 | 20 dBm（芯片引脚传导级，PHY 上限） |
-| 测量帧类型 | AP 侧：ACK 控制帧；STA 侧：AP 下发的 DATA 帧；不使用管理帧 |
-| CSI 载荷 | 每帧 128 B，即 64 个 LLTF 采样点（−32…31）；HT-LTF 被截断 |
-| 发包间隔 | 50 ms（目标 20 Hz） |
-| 有效采样率 | 约 8–9 Hz，受 115200 波特率 UART 限制 |
-| 序号回绕 | 模 32768，约每 27 分钟回绕一次 |
+| Devices | ESP32 development boards, one on the AP side and one on the STA side |
+| Firmware | ESP-IDF v4.4.2; acquisition firmware `scan`, built on the official Wi-Fi CSI API, with no separate version tag found |
+| Carrier / channel / bandwidth | 2462 MHz / channel 11 / 20 MHz (HT20) |
+| Configured transmit power | 20 dBm (conducted at the chip pins, the PHY maximum) |
+| Measured frame types | AP side: ACK control frames; STA side: DATA frames issued by the AP; no management frames |
+| CSI payload | 128 bytes per frame, i.e. 64 LLTF samples (−32…31); the HT-LTF is truncated |
+| Transmit interval | 50 ms (20 Hz target) |
+| Effective sampling rate | about 8–9 Hz, limited by the 115200 baud UART |
+| Sequence number wrap-around | modulo 32768, about every 27 minutes |
