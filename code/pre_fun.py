@@ -532,8 +532,12 @@ def main():
     import pywt
     if not INPUT_DIR.is_dir():
         raise FileNotFoundError(f"Input folder not found; update INPUT_DIR: {INPUT_DIR}")
-    inputs = [INPUT_DIR / f"{i:02d}.csv" if (INPUT_DIR / f"{i:02d}.csv").is_file()
-              else INPUT_DIR / f"{i:02d}.txt" for i in DEVICE_IDS]
+    inputs = []
+    for index in DEVICE_IDS:
+        candidate = INPUT_DIR / f"{index:02d}.csv"
+        if not candidate.is_file() and (INPUT_DIR / f"{index:02d}.txt").is_file():
+            candidate = INPUT_DIR / f"{index:02d}.txt"
+        inputs.append(candidate)
     missing = [str(p) for p in inputs if not p.is_file()]
     if missing:
         raise FileNotFoundError("Missing input files; check DEVICE_IDS or file names:\n" + "\n".join(missing))
