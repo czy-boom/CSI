@@ -110,12 +110,6 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 | `scores_by_seed.csv` | 每方向每种子准确率            |
 | `summary.csv`        | 方向汇总（均值、标准差）         |
 
-### 4.4 细节
-
-特征、窗口划分、超参、模型结构、融合权重见该目录 `README.md`。
-
----
-
 ## 5. 端到端复现
 
 ```text
