@@ -55,7 +55,7 @@ static const char *TAG = "wifi station";
 static const char *TAG2 = "socket2 test";
 static bool can_print = 1;
 static int s_retry_num = 0;
-static uint8_t current_apbssid = 0;//以ap的bssid的最后一位作为标识
+static uint8_t current_apbssid = 0;
 //static bool reconnect = true;
 static esp_netif_t *netif_ap = NULL;
 static esp_netif_t *netif_sta = NULL;
@@ -66,7 +66,7 @@ static int rssi_pre = 0;
 int16_t csi_buf_pre[128];
 // static QueueHandle_t uart0_queue;
 int connected = 0;
-int16_t csi_postback[BUF_SIZE] = {-1,-1,-1,-1,-1};        // 存放需回传的CSI
+int16_t csi_postback[BUF_SIZE] = {-1,-1,-1,-1,-1};
 
 // SemaphoreHandle_t mutex = xSemaphoreCreateMutex();
 SemaphoreHandle_t mutex;
@@ -216,7 +216,6 @@ void print_csi(wifi_csi_info_t received, int diff)
     //can_print = 0;
     //printf("diff = %d\n", diff);
     for(int j = 0; j < diff; j++) {
-	//打印观测控制信息
 		//printf("wifi_pkt_rx_ctrl: rssi:%d rate:%d sig_mode:%d mcs:%d cwb:%d aggregation:%d stbc:%d fec_coding:%d sgi:%d noise_floor:%d ampdu_cnt:%d channel:%d secondary_channel:%d 				timestamp:%d ant:%d sig_len:%d rx_state:%d\n", received.rx_ctrl.rssi, received.rx_ctrl.rate, received.rx_ctrl.sig_mode, received.rx_ctrl.mcs, received.rx_ctrl.cwb, 				received.rx_ctrl.aggregation, received.rx_ctrl.stbc, received.rx_ctrl.fec_coding, received.rx_ctrl.sgi, received.rx_ctrl.noise_floor, received.rx_ctrl.ampdu_cnt, 					received.rx_ctrl.channel, received.rx_ctrl.secondary_channel, received.rx_ctrl.timestamp, received.rx_ctrl.ant, received.rx_ctrl.sig_len, received.rx_ctrl.rx_state);
 
 		// printf("serial_num:,%d,%d,%d,%d,", serial_num_pre, rssi_pre, received.rx_ctrl.noise_floor, received.rx_ctrl.sig_mode);
@@ -288,14 +287,14 @@ static void udp_client_task_INFO(void *pvParameters)
     int addr_family;
     int ip_protocol;
 
-    char buffer_info[BUF_SIZE] = "none";  // 存储待发送的CSI 
+    char buffer_info[BUF_SIZE] = "none";
     static const char *payload = "STA post CSI back";
 
 
     struct sockaddr_in dest_addr;
     dest_addr.sin_addr.s_addr = inet_addr(HOST_IP_ADDR);
     dest_addr.sin_family = AF_INET;
-    dest_addr.sin_port = htons(PORT2);              // 端口号4444
+    dest_addr.sin_port = htons(PORT2);
 	addr_family = AF_INET;
 	ip_protocol = IPPROTO_IP;
     inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);
@@ -356,11 +355,8 @@ static void udp_client_task_CSI(void *pvParameters)
     int addr_family;
     int ip_protocol;
 
-    // char buffer_info[BUF_SIZE] = "none";  // 存储待发送的CSI 
     // static const char *payload = "STA post CSI back";
 
-	// dest_addr：AP地址（IP+端口号）
-	// source_addr：STA地址（IP+端口号）
     /* Configure parameters of an UART driver,
      * communication pins and install the driver */
     
@@ -368,7 +364,7 @@ static void udp_client_task_CSI(void *pvParameters)
 		struct sockaddr_in dest_addr;
 		dest_addr.sin_addr.s_addr = inet_addr(HOST_IP_ADDR);
 		dest_addr.sin_family = AF_INET;
-		dest_addr.sin_port = htons(PORT);                // 端口号3333
+		dest_addr.sin_port = htons(PORT);
 		addr_family = AF_INET;
 		ip_protocol = IPPROTO_IP;
 		inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);
@@ -389,7 +385,6 @@ static void udp_client_task_CSI(void *pvParameters)
 		while(1)
 		{
             {
-                // 先发送两条消息让AP获得STA的地址
                 int err = sendto(sock_csi, &serial_num, sizeof(uint32_t), 0, (struct sockaddr *)&dest_addr, sizeof(dest_addr));
                 if (err < 0)
                 {
@@ -400,7 +395,7 @@ static void udp_client_task_CSI(void *pvParameters)
                 can_print = 0;
                 struct sockaddr_in source_addr;
                 socklen_t socklen = sizeof(source_addr);
-                int len = recvfrom(sock_csi, &rx_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, &socklen);  // 阻塞接收
+                int len = recvfrom(sock_csi, &rx_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, &socklen);
                 if (len < 0) {
                     //ESP_LOGE(TAG, "recvfrom failed: errno %d", errno);
                     continue;;
@@ -433,11 +428,9 @@ static void udp_client_task_csi(void *pvParameters)
     int addr_family;
     int ip_protocol;
 
-    char buffer_info[BUF_SIZE] = "none";  // 存储待发送的CSI 
+    char buffer_info[BUF_SIZE] = "none";
     static const char *payload = "STA post CSI back";
 
-	// dest_addr：AP地址（IP+端口号）
-	// source_addr：STA地址（IP+端口号）
     /* Configure parameters of an UART driver,
      * communication pins and install the driver */
     uart_config_t uart_config = {
@@ -458,7 +451,7 @@ static void udp_client_task_csi(void *pvParameters)
 		    struct sockaddr_in dest_addr;
 		    dest_addr.sin_addr.s_addr = inet_addr(HOST_IP_ADDR);
 		    dest_addr.sin_family = AF_INET;
-		    dest_addr.sin_port = htons(PORT);                // 端口号3333
+		    dest_addr.sin_port = htons(PORT);
 		    addr_family = AF_INET;
 		    ip_protocol = IPPROTO_IP;
 		    inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);
@@ -466,7 +459,7 @@ static void udp_client_task_csi(void *pvParameters)
             struct sockaddr_in dest_addr2;
             dest_addr2.sin_addr.s_addr = inet_addr(HOST_IP_ADDR);
             dest_addr2.sin_family = AF_INET;
-            dest_addr2.sin_port = htons(PORT2);              // 端口号4444
+            dest_addr2.sin_port = htons(PORT2);
 		    addr_family = AF_INET;
 		    ip_protocol = IPPROTO_IP;
             inet_ntoa_r(dest_addr2.sin_addr, addr_str, sizeof(addr_str) - 1);
@@ -491,7 +484,6 @@ static void udp_client_task_csi(void *pvParameters)
 
 			while(1)
 			{
-                // 先发送两条消息让AP获得STA的地址
 		        int err = sendto(sock_csi, &serial_num, sizeof(uint32_t), 0, (struct sockaddr *)&dest_addr, sizeof(dest_addr));
                 int err2 = sendto(sock_info, payload, sizeof(uint32_t), 0, (struct sockaddr *)&dest_addr2, sizeof(dest_addr2));
 		        if (err < 0)
@@ -506,7 +498,7 @@ static void udp_client_task_csi(void *pvParameters)
                     can_print = 0;
 				    struct sockaddr_in source_addr;
 				    socklen_t socklen = sizeof(source_addr);
-				    int len = recvfrom(sock_csi, &rx_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, &socklen);  // 阻塞接收
+				    int len = recvfrom(sock_csi, &rx_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, &socklen);
 				    if (len < 0) {
 				        //ESP_LOGE(TAG, "recvfrom failed: errno %d", errno);
 				        break;
@@ -521,10 +513,8 @@ static void udp_client_task_csi(void *pvParameters)
 				    
                     // char* figure = NULL;
                     // figure = malloc(UART_BUF_SIZE);
-                    // // 读串口
                     // int uart_len = uart_read_bytes(EX_UART_NUM, figure, UART_BUF_SIZE + 1, 20 / portTICK_RATE_MS);
                     
-				    //时刻准备发送CSI数据
 				 	//strcpy(buffer_info, csi_postback);
                     uint8_t databuff[132*2]={0}; 
                     // uint8_t databuff[1024+132*2]={0}; 
@@ -556,7 +546,6 @@ static void udp_client_task_csi(void *pvParameters)
                     
                 
 				    // int len_info = sendto(sock_info, csi_postback, sizeof(csi_postback), 0, (struct sockaddr *)&dest_addr2, sizeof(dest_addr2));
-				 	// 如果发送成功
                     if (len_info >= 0 ) {
                         // printf("Send CSI to AP!\n");
                         // printf("serial_STA:,%d,%d,%d,%d,",csi_postback[0], csi_postback[1],csi_postback[2],csi_postback[3]);
@@ -638,20 +627,19 @@ void wifi_init_sta(void)
 	// udp_client_task1();
 }
 
-// 将字符串 src 使用指定的分隔符 separator 进行拆分，并将拆分后的子字符串存储在字符串指针数组 dest 中
 void split(char *src, const char *separator, char **dest)
 {
 	char *pNext;
 	int count = 0;
-	if (src == NULL || strlen(src) == 0) //如果传入的地址为空或长度为0，直接终止
+	if (src == NULL || strlen(src) == 0)
 		return;
-	if (separator == NULL || strlen(separator) == 0) //如未指定分割的字符串，直接终止
+	if (separator == NULL || strlen(separator) == 0)
 		return;
-	pNext = (char *)strtok(src, separator); //必须使用(char *)进行强制类型转换(虽然不写有的编译器中不会出现指针错误)
+	pNext = (char *)strtok(src, separator);
 	while (pNext != NULL) {
 		*dest++ = pNext;
 		++count;
-		pNext = (char *)strtok(NULL, separator);  //必须使用(char *)进行强制类型转换
+		pNext = (char *)strtok(NULL, separator);
 		if (count == 2) {
 			continue;
 		}
@@ -666,7 +654,6 @@ static void do_TCP_retransmit(const int sock){
 
         char* figure = NULL;
         figure = malloc(UART_BUF_SIZE);
-        // 读串口
         int uart_len = uart_read_bytes(EX_UART_NUM, figure, UART_BUF_SIZE + 1, 100 / portTICK_RATE_MS);
                     
 		if(uart_len > 0)

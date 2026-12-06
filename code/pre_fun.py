@@ -1,4 +1,3 @@
-"""本文件用于数据预处理和生成rff"""
 
 from typing import Dict, List
 from pathlib import Path
@@ -12,14 +11,12 @@ from datetime import datetime
 from scipy.stats import pearsonr, rankdata
 
 
-# ===== 只需在这里设置输入和输出位置 =====
 INPUT_DIR = Path(r"C:\Users\VICTUS\Desktop\数据集论文\原始14_(1)\原始14\AP01-1\nolos")
 OUTPUT_BASE = Path(r"C:\Users\VICTUS\Desktop\1")
 GROUP_NAME = "move"
-DEVICE_IDS = range(1, 15)  # 01.txt 到 14.txt
-OUTPUT_ROOT = OUTPUT_BASE  # main() 中创建本次运行的独立目录"
+DEVICE_IDS = range(1, 15)
+OUTPUT_ROOT = OUTPUT_BASE
 
-# ===== 每台设备独立调节；三项质量筛选阈值保持原样 =====
 PEARSON_THRESHOLD = 0.88
 PEARSON_STEP = 0.05
 PEARSON_MIN_THRESHOLD = 0.03
@@ -27,7 +24,6 @@ TARGET_FRAMES = 2000
 
 
 def select_quality_frames(coeffs, amp_residuals, phase_residuals):
-    """在首次达到2000帧的阈值下综合排名，返回按采集顺序排列的索引。"""
     coeffs = np.asarray(coeffs)
     amp_residuals = np.asarray(amp_residuals)
     phase_residuals = np.asarray(phase_residuals)
@@ -37,7 +33,6 @@ def select_quality_frames(coeffs, amp_residuals, phase_residuals):
     valid = (np.isfinite(coeffs) & (coeffs >= -1) & (coeffs <= 1)
              & np.isfinite(amp_residuals) & np.isfinite(phase_residuals))
     attempts = []
-    # 用整数百分位生成阈值，避免连续减法使0.83边界变成0.8300000000000001。
     for threshold_int in range(round(PEARSON_THRESHOLD * 100),
                                round(PEARSON_MIN_THRESHOLD * 100) - 1,
                                -round(PEARSON_STEP * 100)):
@@ -56,7 +51,6 @@ def select_quality_frames(coeffs, amp_residuals, phase_residuals):
 
 
 def filter_csi_data(file_path: Dict[str, List[str]]) -> None:
-    """保持原清洗条件，同时记录最初输入文件的真实行号。"""
     for folder_name, files in file_path.items():
         output_folder = OUTPUT_ROOT / "filtered" / folder_name
         if output_folder.exists():
@@ -97,25 +91,16 @@ def filter_csi_data(file_path: Dict[str, List[str]]) -> None:
 
 
 def process_csi_data(file_path: Dict[str, List[str]]) -> None:
-    """
-    进一步处理数据，转换为128列，再转换为64路子载波，并将对应的csi帧拼接在一起
-    最终保存为npz格式，分为ap和sta两个键，形状为(样本数, 64)，一一对应
-    :param file_path: 需要处理的文件路径，为txt
-    :return: None
-    """
     for folder_name, files in file_path.items():
-        # 如果输出文件夹已经存在，则完全跳过对该文件夹的处理
         output_folder = OUTPUT_ROOT / "filtered" / folder_name
         if output_folder.exists() and any(output_folder.glob("*.npz")):
             loguru.logger.info(f"文件夹 {folder_name} 中已有处理后的npz文件，跳过处理该文件夹")
             continue
 
-        # 确保输出文件夹存在
         output_folder.mkdir(parents=True, exist_ok=True)
         loguru.logger.info(f"处理数据时创建文件夹: {folder_name}")
 
         for input_file in files:
-            # 获取设备编号
             device_id = re.search(r'\d+', str(Path(input_file).name)).group(0)
 
             provenance = json.loads(Path(input_file).with_name(
@@ -133,16 +118,13 @@ def process_csi_data(file_path: Dict[str, List[str]]) -> None:
                         continue
 
                     try:
-                        # 获取数据并删除前四个无用的数据，转换为128列
                         json_data = json.loads(line)
                         ap_csi = json_data['AP_csiArray'][4:]
                         sta_csi = json_data['STA_csiArray'][4:]
 
-                        # 转换为复数形式
                         ap_complex = np.array(ap_csi[::2]) + 1j * np.array(ap_csi[1::2])
                         sta_complex = np.array(sta_csi[::2]) + 1j * np.array(sta_csi[1::2])
 
-                        # 收集数据到容器
                         ap_data.append(ap_complex)
                         sta_data.append(sta_complex)
                         source_line_numbers.append(provenance['source_line_numbers'][line_idx])
@@ -150,7 +132,6 @@ def process_csi_data(file_path: Dict[str, List[str]]) -> None:
                         loguru.logger.warning(f"第{line_idx}行JSON解析错误，跳过")
                         continue
 
-            # 将所有数据保存为单个NPZ文件
             output_path = output_folder / f"DUT{device_id}.npz"
             np.savez(output_path,
                      ap=np.asarray(ap_data, dtype=complex).reshape(-1, 64),
@@ -164,120 +145,88 @@ def process_csi_data(file_path: Dict[str, List[str]]) -> None:
             loguru.logger.info(f"STA数据形状: {np.array(sta_data).shape}")
             loguru.logger.info(f"保存到: {output_path}")
 
-            # 保留过滤后的txt，便于检查和追溯。
 
 
 def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
-    """
-    用于对csi进一步处理，选取50路子载波、归一化、解卷绕、幅度残差处理、筛选有效帧
-    数据从filtered文件夹中获取，处理后的数据存储至pre_data文件夹中
-    :param filepath: 64列npz数据
-    :return: None
-    """
     summaries = []
-    # 排除直流分量和边缘保护子载波，选择中间的50个
     data_idx = list(range(39, 64)) + list(range(2, 27))
 
-    # 构建子载波索引用于相位校正 (-25到-1, 1到25，跳过0)
     sub_index = np.concatenate((np.array(range(-25, 0)), np.array(range(1, 26))))
 
     for folder_name, files in filepath.items():
-        # 如果输出文件夹已经存在，则完全跳过对该文件夹的处理
         output_folder = OUTPUT_ROOT / "pre_data" / folder_name
         if output_folder.exists() and any(output_folder.glob("*.npz")):
             loguru.logger.info(f"文件夹 {folder_name} 中已有预处理后的npz文件，跳过处理该文件夹")
             continue
 
-        # 确保输出文件夹存在
         output_folder.mkdir(parents=True, exist_ok=True)
         loguru.logger.info(f"预处理数据时创建文件夹: {folder_name}")
 
         for input_file in files:
-            # 获取设备编号
             device_id = re.search(r'\d+', str(Path(input_file).name)).group(0)
 
             with np.load(input_file, allow_pickle=True) as data:
-                ap_data = data['ap']  # 形状: (样本数, 64)
-                sta_data = data['sta']  # 形状: (样本数, 64)
+                ap_data = data['ap']
+                sta_data = data['sta']
 
                 loguru.logger.info(
                     f"开始处理文件 {Path(input_file).name}, 原始数据形状: AP{ap_data.shape}, STA{sta_data.shape}")
 
-                # 1. 直接选择50个有效子载波
-                ap_frame = ap_data[:, data_idx]  # (样本数, 50)
-                sta_frame = sta_data[:, data_idx]  # (样本数, 50)
+                ap_frame = ap_data[:, data_idx]
+                sta_frame = sta_data[:, data_idx]
 
-                # 2. 对CSI数据进行预处理（幅度归一化和相位校正）
                 for csi in [ap_frame, sta_frame]:
                     for i in range(csi.shape[0]):
-                        # 2.1 幅度归一化：将幅度除以RMS值进行归一化
                         mean_power = np.mean((np.abs(csi[i, :]) ** 2))
-                        if mean_power > 1e-10:  # 添加一个小的阈值检查
+                        if mean_power > 1e-10:
                             amp_norm = np.abs(csi[i, :]) / np.sqrt(mean_power)
                         else:
-                            # 处理异常情况，例如设置为全1数组或跳过此帧
                             # amp_norm = np.ones_like(np.abs(csi[i, :]))
                             loguru.logger.warning(f"第{i}帧数据幅度过小或为零，已跳过")
                             continue
 
-                        # 2.2 相位处理：解卷绕相位并进行线性校正
-                        phase = np.unwrap(np.angle(csi[i, :]))  # 解卷绕相位，消除2π跳跃
+                        phase = np.unwrap(np.angle(csi[i, :]))
 
-                        # 计算线性相位斜率（用于消除时延影响）
                         k = (phase[-1] - phase[0]) / (sub_index[-1] - sub_index[0])
-                        mean_phase = np.mean(phase)  # 计算平均相位
+                        mean_phase = np.mean(phase)
 
-                        # 去除线性相位和平均相位（相位校正）
                         new_phase = phase - k * sub_index - mean_phase
-                        new_phase = new_phase - np.mean(new_phase)  # 再次去除平均值
+                        new_phase = new_phase - np.mean(new_phase)
 
-                        # 重构复数CSI数据：归一化幅度 × e^(j*校正后相位)
                         csi[i, :] = amp_norm * np.exp(1j * new_phase)
 
-                # 3. 质量筛选：基于幅度和相位残差筛选有效帧
-                amp_residual = 0.004  # 幅度残差阈值
+                amp_residual = 0.004
 
-                # 计算AP和STA之间的幅度差和相位差
-                diff_amp = np.abs(ap_frame) - np.abs(sta_frame)  # 幅度差
-                diff_phase = np.angle(ap_frame) - np.angle(sta_frame)  # 相位差
+                diff_amp = np.abs(ap_frame) - np.abs(sta_frame)
+                diff_phase = np.angle(ap_frame) - np.angle(sta_frame)
 
-                # 计算帧级残差（每帧的平均残差）
-                delta_amp = np.mean(diff_amp ** 2, axis=1)  # 幅度残差的均方值
-                delta_phase = np.mean(diff_phase ** 2, axis=1)  # 相位残差的均方值
+                delta_amp = np.mean(diff_amp ** 2, axis=1)
+                delta_phase = np.mean(diff_phase ** 2, axis=1)
 
-                # 使用四分位数方法确定相位残差阈值（异常值检测）
                 quantile = np.percentile(delta_phase, [20, 80]) if len(delta_phase) else np.zeros(2)
-                phase_threshold = quantile[1] + 1.5 * (quantile[1] - quantile[0])  # 上四分位数 + 1.5*IQR
+                phase_threshold = quantile[1] + 1.5 * (quantile[1] - quantile[0])
 
-                # 筛选有效帧的索引（同时满足三个条件）
-                # 条件1：幅度残差小于阈值
                 condition1 = np.where(delta_amp < amp_residual)[0]
-                # 条件2：相位残差小于动态阈值
                 condition2 = np.where(delta_phase < phase_threshold)[0]
-                # 条件3：STA帧的最小幅度大于0.1（避免信号过弱）
                 condition3 = np.where(np.min(np.abs(sta_frame), axis=1) > 0.1)[0]
 
-                # 取三个条件的交集
                 effective_index = np.intersect1d(condition1, condition2)
                 effective_index = np.intersect1d(effective_index, condition3)
 
                 loguru.logger.info(f"原始帧数: {ap_frame.shape[0]}, 质量筛选后有效帧数: {len(effective_index)}")
 
-                # 4. 计算所有有效帧的皮尔逊系数
                 pearson_coeffs = []
 
                 for idx in effective_index:
-                    # 提取当前帧的AP和STA在50个子载波上的幅度数据
                     ap_amp = np.abs(ap_frame[idx, :])
                     sta_amp = np.abs(sta_frame[idx, :])
 
-                    # 计算皮尔逊系数
                     try:
                         coef, _ = pearsonr(ap_amp, sta_amp)
                         pearson_coeffs.append(coef)
                     except Exception as e:
                         loguru.logger.warning(f"第{idx}帧皮尔逊系数计算失败: {e}")
-                        pearson_coeffs.append(np.nan)  # 计算失败时使用NaN标记
+                        pearson_coeffs.append(np.nan)
 
                 pearson_coeffs = np.array(pearson_coeffs)
 
@@ -333,7 +282,6 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                         '有限皮尔逊系数不足2000帧' if np.count_nonzero(np.isfinite(pearson_coeffs)) < TARGET_FRAMES else
                         '降至最低阈值0.03仍不足2000帧'),
                 }
-                # 在保存NPZ之前校验源文件及索引，防止错误映射进入正式结果。
                 save_pearson_frames(destination, device_id, frame_data, summary)
                 if len(selected):
                     np.savez(destination / f'DUT{device_id}.npz', **frame_data)
@@ -352,7 +300,6 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
 
 
 def save_pearson_frames(output_folder, device_id, frame_data, summary):
-    """导出与pre_data逐帧对应的原始JSON、真实原始行号、质量指标和最终阈值。"""
     source = Path(frame_data['source_txt'])
     source_bytes = source.read_bytes()
     if hashlib.sha256(source_bytes).hexdigest() != frame_data['source_sha256']:
@@ -398,23 +345,12 @@ def save_pearson_frames(output_folder, device_id, frame_data, summary):
 
 def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None, mode=None, wavelet='db6',
             level=3) -> None:
-    """
-    通过小波变换分频后计算RFF，重组高低频分量，保持原始保存格式
-    :param filepath: 文件地址
-    :param stacking: 堆叠帧的数量，默认50个
-    :param pearson_threshold: 仅供旧NPZ缺少阈值时回退；新文件始终采用每台设备保存的最终阈值
-    :param mode: 提取的结果类型，None时提取幅度和相位，'imaginary'时提取实部和虚部
-    :param wavelet: 小波基函数，默认'db4'
-    :param level: 小波分解层数，默认3
-    :return: None
-    """
     import pywt
     import numpy as np
     import re
     from pathlib import Path
     import loguru
 
-    # 未显式传参时统一取全局阈值，避免"函数默认值"与"调用处实参"不一致
     if pearson_threshold is None:
         pearson_threshold = PEARSON_THRESHOLD
 
@@ -435,8 +371,8 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                     loguru.logger.warning(f"文件 {input_path} 缺少必要数据，跳过")
                     continue
 
-                ap = data['ap']  # 形状: (帧数, 子载波数)
-                sta = data['sta']  # 形状: (帧数, 子载波数)
+                ap = data['ap']
+                sta = data['sta']
                 pearson_coeffs = data['pearson_coeffs']
 
                 device_threshold = float(data['pearson_threshold']) if 'pearson_threshold' in data else pearson_threshold
@@ -447,7 +383,6 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                 loguru.logger.info(
                     f"皮尔逊系数范围: [{np.nanmin(pearson_coeffs):.4f}, {np.nanmax(pearson_coeffs):.4f}]")
 
-                # 1. 皮尔逊系数筛选
                 pearson_valid_mask = (pearson_coeffs >= device_threshold) & np.isfinite(pearson_coeffs)
                 pearson_valid_indices = np.where(pearson_valid_mask)[0]
 
@@ -460,7 +395,6 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                 ap = ap[pearson_valid_indices]
                 sta = sta[pearson_valid_indices]
 
-                # 2. 零值筛选
                 valid_indices = []
                 for i in range(ap.shape[0]):
                     if not np.any(ap[i] == 0):
@@ -476,17 +410,12 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                 sta = sta[valid_indices]
                 loguru.logger.info(f"零值筛选后剩余: {ap.shape[0]} 帧")
 
-                # 3. 小波变换分频并计算RFF后重组（核心修改）
                 def wavelet_split_and_recombine(ap_frame, sta_frame, wavelet, level):
-                    """对单帧数据进行小波分频、计算RFF后重组"""
-                    # 小波分解
                     coeffs_ap = pywt.wavedec(ap_frame, wavelet, level=level)
                     coeffs_sta = pywt.wavedec(sta_frame, wavelet, level=level)
 
-                    # 提取高低频分量
-                    ap_low, sta_low = coeffs_ap[0], coeffs_sta[0]  # 低频分量
+                    ap_low, sta_low = coeffs_ap[0], coeffs_sta[0]
 
-                    # 重构高频分量
                     high_coeffs_ap = [np.zeros_like(c) for c in coeffs_ap]
                     high_coeffs_ap[1:] = coeffs_ap[1:]
                     ap_high = pywt.waverec(high_coeffs_ap, wavelet)[:len(ap_frame)]
@@ -495,38 +424,29 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                     high_coeffs_sta[1:] = coeffs_sta[1:]
                     sta_high = pywt.waverec(high_coeffs_sta, wavelet)[:len(sta_frame)]
 
-                    # 分别计算高低频RFF
                     rff_low = np.log(ap_low) - np.log(sta_low)
                     rff_high = np.log(ap_high) - np.log(sta_high)
 
-                    # 重组高低频分量（保持与原始信号长度一致）
-                    # 对低频分量补零以匹配原始长度
                     rff_low_padded = np.zeros_like(ap_frame)
                     rff_low_padded[:len(rff_low)] = rff_low
 
-                    # 合并高低频（相加）
                     rff_combined = rff_low_padded + rff_high
                     return rff_combined
 
-                # 对所有帧执行分频-计算RFF-重组
                 rff_combined = []
                 for i in range(ap.shape[0]):
                     rff_frame = wavelet_split_and_recombine(ap[i], sta[i], wavelet, level)
                     rff_combined.append(rff_frame)
-                rff_combined = np.array(rff_combined)  # 形状: (帧数, 子载波数)
+                rff_combined = np.array(rff_combined)
                 loguru.logger.info(f"小波分频处理并重组后RFF形状: {rff_combined.shape}")
 
-                # 4. 根据mode提取特征（与原始逻辑一致）
                 if mode == 'imaginary':
-                    # 提取实部和虚部
-                    rff_1 = np.real(rff_combined)  # 实部
-                    rff_2 = np.imag(rff_combined)  # 虚部
+                    rff_1 = np.real(rff_combined)
+                    rff_2 = np.imag(rff_combined)
                 else:
-                    # 提取幅度和相位
-                    rff_1 = np.abs(rff_combined)  # 幅度
-                    rff_2 = np.angle(rff_combined)  # 相位
+                    rff_1 = np.abs(rff_combined)
+                    rff_2 = np.angle(rff_combined)
 
-                # 5. 滑动窗口处理（与原始逻辑一致）
                 total_frames = rff_1.shape[0]
                 if total_frames < stacking:
                     loguru.logger.warning(f"文件 {input_path} 有效帧数不足 {stacking} 帧，跳过")
@@ -534,11 +454,9 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
 
                 window_count = total_frames - stacking + 1
 
-                # 初始化滑动窗口结果数组
                 rff_1_windowed = []
                 rff_2_windowed = []
 
-                # 滑动窗口处理
                 for i in range(window_count):
                     window_rff_1 = rff_1[i:i + stacking]
                     window_rff_2 = rff_2[i:i + stacking]
@@ -549,23 +467,19 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                     rff_1_windowed.append(avg_rff_1)
                     rff_2_windowed.append(avg_rff_2)
 
-                # 转换为numpy数组
-                rff_1 = np.array(rff_1_windowed)  # 形状: (window_count, 1, 50)
-                rff_2 = np.array(rff_2_windowed)  # 形状: (window_count, 1, 50)
+                rff_1 = np.array(rff_1_windowed)
+                rff_2 = np.array(rff_2_windowed)
 
                 loguru.logger.info(
                     f"滑动窗口处理: 原始帧数 {total_frames}, 窗口大小 {stacking}, 生成窗口数 {window_count}")
 
-                # 6. 保存数据（与原始格式完全一致）
                 output_path = output_folder / f"DUT{device_id}.npz"
                 if mode == 'imaginary':
-                    # 保存实部和虚部（与原始格式相同）
                     np.savez(output_path,
                              real=rff_1,
                              imag=rff_2)
                     loguru.logger.info(f"RFF实部虚部模式，保存到: {output_path}")
                 else:
-                    # 保存幅度和相位（与原始格式相同）
                     np.savez(output_path,
                              amplitude=rff_1,
                              phase=rff_2)
@@ -578,11 +492,9 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
 
 def main():
     global OUTPUT_ROOT
-    # 启动时检查小波依赖，避免处理中途才发现缺少依赖。
     import pywt
     if not INPUT_DIR.is_dir():
         raise FileNotFoundError(f"输入文件夹不存在，请修改 INPUT_DIR：{INPUT_DIR}")
-    # 本数据集的.csv也是逐行JSON；TXT存在时优先使用TXT。
     inputs = [INPUT_DIR / f"{i:02d}.txt" if (INPUT_DIR / f"{i:02d}.txt").is_file()
               else INPUT_DIR / f"{i:02d}.csv" for i in DEVICE_IDS]
     missing = [str(p) for p in inputs if not p.is_file()]
@@ -594,7 +506,6 @@ def main():
     try:
         loguru.logger.info(f"输入目录: {INPUT_DIR}")
         loguru.logger.info(f"本次输出目录: {OUTPUT_ROOT}")
-        # 使用这次运行刚生成的文件作为下一阶段输入，不读取历史结果。
         filter_csi_data({GROUP_NAME: [str(p) for p in inputs]})
         def stage_files(folder, extension):
             return {GROUP_NAME: sorted(str(p) for p in (OUTPUT_ROOT / folder / GROUP_NAME).glob(extension))}

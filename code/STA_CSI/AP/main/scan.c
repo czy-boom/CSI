@@ -97,7 +97,6 @@ void print_rx_ctrl_and_csi(wifi_csi_info_t received)
     
 }
 
-// 打印当前数据，序列号serial_num - 1
 void receive_csi_cb(void *ctx, wifi_csi_info_t *data)
 {
 	// printf("Go to CSI callback!!!\n");
@@ -129,7 +128,7 @@ static void udp_server_task_csi_comm(void *pvParameters)
     int sock_info = fd.sock_info;
     printf("sock_csi,sock_info  %d %d \n", sock_csi,sock_info);
     uint32_t rx_num;
-    char rx_buffer[BUF_SIZE];                         // 接收数据的缓冲区
+    char rx_buffer[BUF_SIZE];
 	int16_t buffer_csi[BUF_SIZE];  
 
 	// int32_t temp = -1;                       
@@ -141,7 +140,6 @@ static void udp_server_task_csi_comm(void *pvParameters)
         //ESP_LOGI(TAG, "Waiting for data");
         struct sockaddr_in6 source_addr;
         socklen_t socklen = sizeof(source_addr);
-        // 这里的两个receive是为了确定发送方（STA）的具体地址
         int len = recvfrom(sock_csi, &rx_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, &socklen);
         struct sockaddr_in6 source_addr2;
         socklen_t socklen2 = sizeof(source_addr2);    
@@ -152,7 +150,7 @@ static void udp_server_task_csi_comm(void *pvParameters)
             continue;
             vTaskDelay(1);
         } else {
-            vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS);          // 延时50ms
+            vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS);
             while(1)
             {
                 if (ack_flag == 1) {
@@ -163,7 +161,6 @@ static void udp_server_task_csi_comm(void *pvParameters)
                     }
                 }
                 ack_flag = 0;
-                // 阻塞直到发送完成
                 int err = sendto(sock_csi, &serial_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, sizeof(source_addr));
                 
                 if (err < 0) {
@@ -173,7 +170,6 @@ static void udp_server_task_csi_comm(void *pvParameters)
                     //gettimeofday(&start, NULL ); 
                     
                 }
-                //时刻准备接收CSI数据
                 
                 // char* jsonstr = "{\"username\":\"admin\",\"pwd\":123456}";
                 // uint8_t databuff[1024+132*2] = {0}; //1024-132*2
@@ -181,7 +177,7 @@ static void udp_server_task_csi_comm(void *pvParameters)
                 // uint8_t* databuff = malloc(1024+512); 
                 int len = recvfrom(sock_info, databuff, sizeof(databuff), 0, (struct sockaddr *)&source_addr2, &socklen2);
                 
-                if (len > 0)//接收到数据
+                if (len > 0)
                 {
                     // printf("%d	:ssss\n",i++);
                     memcpy(buffer_csi, databuff, sizeof(buffer_csi));
@@ -226,10 +222,8 @@ static void udp_server_task_csi_comm(void *pvParameters)
                 vTaskDelay(1);
                 // vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS); // time between packets in milliseconds
                 // int err2 = recvfrom(sock_info, buffer_csi, sizeof(buffer_csi), 0, (struct sockaddr *)&source_addr2, &socklen2);
-                // // 检查接收是否成功
                 // if (err2 >= 0) {
                 // 	if( temp == buffer_csi[0]){
-                // 		// 重传帧不打印
                 // 	}
                 // 	else{
                 // 		printf("Receive CSI from STA!!!\n");
@@ -267,27 +261,25 @@ static void udp_server_task_csi_test(void *pvParameters)
     int addr_family;
     int ip_protocol;
 
-    char rx_buffer[BUF_SIZE];                         // 接收数据的缓冲区
+    char rx_buffer[BUF_SIZE];
 	int16_t buffer_csi[BUF_SIZE];  
 
 	// int32_t temp = -1;                       
 
     // static const char *payload = "Message from AP";
 
-	// dest_addr：AP地址（IP+端口号）
-	// source_addr：STA地址（IP+端口号）
 	struct sockaddr_in dest_addr;
 	dest_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 	dest_addr.sin_family = AF_INET;
-	dest_addr.sin_port = htons(PORT);                  // UDP端口号3333
+	dest_addr.sin_port = htons(PORT);
 	addr_family = AF_INET;
 	ip_protocol = IPPROTO_IP;
-	inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);  // 将主机的IP地址转换为字符串形式，并存储在 addr_str 中
+	inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);
 
   	struct sockaddr_in dest_addr2;
 	dest_addr2.sin_addr.s_addr = htonl(INADDR_ANY);
 	dest_addr2.sin_family = AF_INET;
-	dest_addr2.sin_port = htons(PORT2);                // UDP端口号4444
+	dest_addr2.sin_port = htons(PORT2);
 	addr_family = AF_INET;
 	ip_protocol = IPPROTO_IP;
 	inet_ntoa_r(dest_addr2.sin_addr, addr_str, sizeof(addr_str) - 1);           
@@ -320,18 +312,13 @@ static void udp_server_task_csi_test(void *pvParameters)
     }
     ESP_LOGI(TAG2, "sock_info bound, port %d", PORT2);
 
-    // int flags = fcntl(sock_info, F_GETFL, 0);        //获取文件的flags值。
-    // fcntl(sock_info, F_SETFL, flags | O_NONBLOCK);   //设置成非阻塞模式；
 
-    // flags = fcntl(sock_csi, F_GETFL, 0);        //获取文件的flags值。
-    // fcntl(sock_csi, F_SETFL, flags | O_NONBLOCK);   //设置成非阻塞模式；
 
     while(1)
 			{
                 //ESP_LOGI(TAG, "Waiting for data");
 		        struct sockaddr_in6 source_addr;
 		        socklen_t socklen = sizeof(source_addr);
-				// 这里的两个receive是为了确定发送方（STA）的具体地址
 		        int len = recvfrom(sock_csi, &rx_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, &socklen);
 		        struct sockaddr_in6 source_addr2;
 		        socklen_t socklen2 = sizeof(source_addr2);    
@@ -341,7 +328,7 @@ static void udp_server_task_csi_test(void *pvParameters)
 		            ESP_LOGE(TAG, "recvfrom failed: errno %d", errno);
 		            break;
 		        } else {
-					vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS);          // 延时50ms
+					vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS);
 
 		            while(1)
 					{
@@ -353,7 +340,6 @@ static void udp_server_task_csi_test(void *pvParameters)
 							}
 						}
 						ack_flag = 0;
-                        // 阻塞直到发送完成
 				        int err = sendto(sock_csi, &serial_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, sizeof(source_addr));
 				        
 				        if (err < 0) {
@@ -364,13 +350,12 @@ static void udp_server_task_csi_test(void *pvParameters)
 				        	
 				        }
 
-				    	//时刻准备接收CSI数据
 						 
                         uint8_t databuff[132*2] = {0}; //1024-132*2
 
 						int len = recvfrom(sock_info, databuff, sizeof(databuff), 0, (struct sockaddr *)&source_addr2, &socklen2);
 						
-						if (len > 0)//接收到数据
+						if (len > 0)
 						{
 							memcpy(buffer_csi, databuff, sizeof(buffer_csi));
 							
@@ -428,15 +413,13 @@ static void udp_server_task_csi(void *pvParameters)
     int addr_family;
     int ip_protocol;
 
-    char rx_buffer[BUF_SIZE];                         // 接收数据的缓冲区
+    char rx_buffer[BUF_SIZE];
 	int16_t buffer_csi[BUF_SIZE];  
 
 	int32_t temp = -1;                       
 
     static const char *payload = "Message from AP";
 
-	// dest_addr：AP地址（IP+端口号）
-	// source_addr：STA地址（IP+端口号）
 	
 
 
@@ -445,15 +428,15 @@ static void udp_server_task_csi(void *pvParameters)
 			struct sockaddr_in dest_addr;
 			dest_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 			dest_addr.sin_family = AF_INET;
-			dest_addr.sin_port = htons(PORT);                  // UDP端口号3333
+			dest_addr.sin_port = htons(PORT);
 			addr_family = AF_INET;
 			ip_protocol = IPPROTO_IP;
-			inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);  // 将主机的IP地址转换为字符串形式，并存储在 addr_str 中
+			inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);
 
   			struct sockaddr_in dest_addr2;
 			dest_addr2.sin_addr.s_addr = htonl(INADDR_ANY);
 			dest_addr2.sin_family = AF_INET;
-			dest_addr2.sin_port = htons(PORT2);                // UDP端口号4444
+			dest_addr2.sin_port = htons(PORT2);
 			addr_family = AF_INET;
 			ip_protocol = IPPROTO_IP;
 			inet_ntoa_r(dest_addr2.sin_addr, addr_str, sizeof(addr_str) - 1);           
@@ -487,7 +470,6 @@ static void udp_server_task_csi(void *pvParameters)
 		    }
 		    ESP_LOGI(TAG2, "sock_info bound, port %d", PORT2);
 
-		    // ESP_ERROR_CHECK(esp_wifi_set_csi_rx_cb(&receive_csi_cb, NULL));  //回调函数只要遇到数据包就会产生csi
 
 			
 			while(1)
@@ -495,7 +477,6 @@ static void udp_server_task_csi(void *pvParameters)
                 //ESP_LOGI(TAG, "Waiting for data");
 		        struct sockaddr_in6 source_addr;
 		        socklen_t socklen = sizeof(source_addr);
-				// 这里的两个receive是为了确定发送方（STA）的具体地址
 		        int len = recvfrom(sock_csi, &rx_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, &socklen);
 		        struct sockaddr_in6 source_addr2;
 		        socklen_t socklen2 = sizeof(source_addr2);    
@@ -505,7 +486,7 @@ static void udp_server_task_csi(void *pvParameters)
 		            ESP_LOGE(TAG, "recvfrom failed: errno %d", errno);
 		            break;
 		        } else {
-					vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS);          // 延时50ms
+					vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS);
 
 		            while(1)
 					{
@@ -517,7 +498,6 @@ static void udp_server_task_csi(void *pvParameters)
 							}
 						}
 						ack_flag = 0;
-                        // 阻塞直到发送完成
 				        int err = sendto(sock_csi, &serial_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, sizeof(source_addr));
 				        
 				        if (err < 0) {
@@ -528,7 +508,6 @@ static void udp_server_task_csi(void *pvParameters)
 				        	
 				        }
 
-				    	//时刻准备接收CSI数据
 						 
 						// char* jsonstr = "{\"username\":\"admin\",\"pwd\":123456}";
 						// uint8_t databuff[1024+132*2] = {0}; //1024-132*2
@@ -537,7 +516,7 @@ static void udp_server_task_csi(void *pvParameters)
 						// uint8_t* databuff = malloc(1024+512); 
 						int len = recvfrom(sock_info, databuff, sizeof(databuff), 0, (struct sockaddr *)&source_addr2, &socklen2);
 						
-						if (len > 0)//接收到数据
+						if (len > 0)
 						{
 							// printf("%d	:ssss\n",i++);
 							memcpy(buffer_csi, databuff, sizeof(buffer_csi));
@@ -588,10 +567,8 @@ static void udp_server_task_csi(void *pvParameters)
 				    	// vTaskDelay(INTERVAL_TIME / portTICK_PERIOD_MS); // time between packets in milliseconds
 
 						// int err2 = recvfrom(sock_info, buffer_csi, sizeof(buffer_csi), 0, (struct sockaddr *)&source_addr2, &socklen2);
-						// // 检查接收是否成功
 						// if (err2 >= 0) {
 						// 	if( temp == buffer_csi[0]){
-						// 		// 重传帧不打印
 						// 	}
 						// 	else{
 						// 		printf("Receive CSI from STA!!!\n");
@@ -735,22 +712,19 @@ void wifi_init_softap(void)
     // udp_server_task1();
 }
 
-// 将字符串 src 使用指定的分隔符 separator 进行拆分，并将拆分后的子字符串存储在字符串指针数组 dest 中
 void split(char *src, const char *separator, char **dest)
 {
 	char *pNext;
 	int count = 0;
-	if (src == NULL || strlen(src) == 0) //如果传入的地址为空或长度为0，直接终止
+	if (src == NULL || strlen(src) == 0)
 		return;
-	if (separator == NULL || strlen(separator) == 0) //如未指定分割的字符串，直接终止
+	if (separator == NULL || strlen(separator) == 0)
 		return;
-	// 使用 strtok 函数将 src 字符串按照 separator 分隔符进行拆分。
-	// strtok 函数会返回拆分后的第一个子字符串的指针，并将原字符串中的分隔符位置替换为 \0，以便后续使用。
-	pNext = (char *)strtok(src, separator); //必须使用(char *)进行强制类型转换(虽然不写有的编译器中不会出现指针错误)
+	pNext = (char *)strtok(src, separator);
 	while (pNext != NULL) {
 		*dest++ = pNext;
 		++count;
-		pNext = (char *)strtok(NULL, separator);  //必须使用(char *)进行强制类型转换
+		pNext = (char *)strtok(NULL, separator);
 		if (count == 2) {
 			continue;
 		}
@@ -812,7 +786,6 @@ static void udp_server_task_INFO(void *pvParameters)
     int addr_family;
     int ip_protocol;
 
-    // char rx_buffer[BUF_SIZE];                         // 接收数据的缓冲区
 	int16_t buffer_csi[BUF_SIZE];  
 	// int32_t temp = -1;                       
 
@@ -821,7 +794,7 @@ static void udp_server_task_INFO(void *pvParameters)
   	struct sockaddr_in dest_addr;
 	dest_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 	dest_addr.sin_family = AF_INET;
-	dest_addr.sin_port = htons(PORT2);                // UDP端口号4444
+	dest_addr.sin_port = htons(PORT2);
 	addr_family = AF_INET;
 	ip_protocol = IPPROTO_IP;
 	inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);           
@@ -846,8 +819,8 @@ static void udp_server_task_INFO(void *pvParameters)
     while (1)
 	{
         fd_set set_info;
-		FD_ZERO(&set_info);//清空
-		FD_SET(sock_info,&set_info);//添加服务器句柄
+		FD_ZERO(&set_info);
+		FD_SET(sock_info,&set_info);
 			
 		
         //ESP_LOGI(TAG, "Waiting for data");
@@ -858,13 +831,11 @@ static void udp_server_task_INFO(void *pvParameters)
 		// int nRet = select(0,&sock_info,NULL,NULL,&ta);
 		// if(nRet <=0)
 		// {
-		// 	printf("select超时\n");
         //     vTaskDelay(1);
 		// 	continue;
 		// }
         // else
         {
-            //收
 		    uint8_t databuff[132*2] = {0};
 			if(recvfrom(sock_info,databuff,sizeof(databuff),0,(struct sockaddr *)&source_addr, &socklen)<0)
 			{
@@ -875,7 +846,6 @@ static void udp_server_task_INFO(void *pvParameters)
 			memcpy(buffer_csi, databuff, sizeof(buffer_csi));
 			if(buffer_csi[0] != AP_csi[0])	
             {
-                // printf("AP和STA序列号不一致, 继续读取数据\n");
                 continue;	
 
             }
@@ -918,7 +888,6 @@ static void udp_server_task_CSI(void *pvParameters)
     int addr_family;
     int ip_protocol;
 
-    // char rx_buffer[BUF_SIZE];                         // 接收数据的缓冲区
 	// int16_t buffer_csi[BUF_SIZE];  
 	// int32_t temp = -1;                       
 
@@ -926,10 +895,10 @@ static void udp_server_task_CSI(void *pvParameters)
     struct sockaddr_in dest_addr;
 	dest_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 	dest_addr.sin_family = AF_INET;
-	dest_addr.sin_port = htons(PORT);                  // UDP端口号3333
+	dest_addr.sin_port = htons(PORT);
 	addr_family = AF_INET;
 	ip_protocol = IPPROTO_IP;
-	inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);  // 将主机的IP地址转换为字符串形式，并存储在 addr_str 中
+	inet_ntoa_r(dest_addr.sin_addr, addr_str, sizeof(addr_str) - 1);
          
            
     int err = -1;
@@ -953,33 +922,26 @@ static void udp_server_task_CSI(void *pvParameters)
 	{
 
         fd_set set_csi;
-		FD_ZERO(&set_csi);//清空
-		FD_SET(sock_csi,&set_csi);//添加服务器句柄
+		FD_ZERO(&set_csi);
+		FD_SET(sock_csi,&set_csi);
 		
-        // //6.2、SELECT查询，看哪个句柄有信号
 		// struct timeval ta = {10, 0};
 		// int nRet = select(0, &sock_csi,NULL,NULL,&ta);
 		// if(nRet <=0)
 		// {
-		// 	printf("select超时\n");
 		// 	continue;
 		// }
-		// // 6.3、根据查询结果进行处理
-		// // 没有什么问题就是可以收信息
 		// if(nRet > 0)
 		{
-			//收
 			struct sockaddr_in6 source_addr;
 		    socklen_t socklen = sizeof(source_addr);
 			
 			if(recvfrom(sock_csi,&rx_num,sizeof(rx_num),0, (struct sockaddr *)&source_addr, &socklen)<0)
 			{
-				// printf("服务器recvfrom失败错误码为：%d\n",err);
                 vTaskDelay(1);
 				continue;
                 
 			}
-			// printf("服务器recvfrom消息是:%d\n",rx_num);
 			
 			if (ack_flag == 1) 
             {
@@ -990,13 +952,10 @@ static void udp_server_task_CSI(void *pvParameters)
 				}
 			}
 			ack_flag = 0;
-            // 阻塞直到发送完成
 			while(sendto(sock_csi, &serial_num, sizeof(uint32_t), 0, (struct sockaddr *)&source_addr, sizeof(source_addr))<0)
 			{
-				// printf("服务器sendto失败错误码为: %d\n",err);
                 vTaskDelay(1);
 			}
-            // printf("服务器recvfrom消息是:%d\n",serial_num);
 		}
         // close(sock_csi);
         vTaskDelay(1);
@@ -1066,8 +1025,8 @@ static void tcp_server_task_pic(void *pvParameters)
         // goto CLEAN_UP;;
     }
 
-    int flags = fcntl(listen_sock, F_GETFL, 0);        //获取文件的flags值。
-    fcntl(listen_sock, F_SETFL, flags | O_NONBLOCK);   //设置成非阻塞模式；
+    int flags = fcntl(listen_sock, F_GETFL, 0);
+    fcntl(listen_sock, F_SETFL, flags | O_NONBLOCK);
 
     fd_set rfds;
     fd_set rfds_storage;

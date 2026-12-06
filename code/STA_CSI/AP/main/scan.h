@@ -12,7 +12,7 @@
 
 #define PRIMARY_CHANNEL	    	11
 
-#define INTERVAL_TIME     		50   //单位ms
+#define INTERVAL_TIME     		50
 
 #define BAUD_RATE	    		115200
 
