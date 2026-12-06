@@ -1,6 +1,7 @@
-ESP Tunnel
+# ESP Tunnel
 
 2023.08.10
-配合K_v4.0.0使用
 
-KeyGen系统中，信息调和环节不再通过MQTT通道，而是通过ESP通道交互数据
+For use with K_v4.0.0.
+
+In the KeyGen system, the information reconciliation stage no longer exchanges data over an MQTT channel; it now uses the ESP channel.

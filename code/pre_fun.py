@@ -11,7 +11,7 @@ from datetime import datetime
 from scipy.stats import pearsonr, rankdata
 
 
-INPUT_DIR = Path(r"C:\Users\VICTUS\Desktop\数据集论文\原始14_(1)\原始14\AP01-1\nolos")
+INPUT_DIR = Path("data/raw/AP01-1/nolos")
 OUTPUT_BASE = Path(r"C:\Users\VICTUS\Desktop\1")
 GROUP_NAME = "move"
 DEVICE_IDS = range(1, 15)
@@ -29,7 +29,7 @@ def select_quality_frames(coeffs, amp_residuals, phase_residuals):
     phase_residuals = np.asarray(phase_residuals)
     if (coeffs.ndim != 1 or coeffs.shape != amp_residuals.shape
             or coeffs.shape != phase_residuals.shape):
-        raise ValueError("质量指标必须是一一对应的一维数组")
+        raise ValueError("quality arrays must be one-dimensional and equal in length")
     valid = (np.isfinite(coeffs) & (coeffs >= -1) & (coeffs <= 1)
              & np.isfinite(amp_residuals) & np.isfinite(phase_residuals))
     attempts = []
@@ -54,7 +54,7 @@ def filter_csi_data(file_path: Dict[str, List[str]]) -> None:
     for folder_name, files in file_path.items():
         output_folder = OUTPUT_ROOT / "filtered" / folder_name
         if output_folder.exists():
-            loguru.logger.info(f"文件夹 {folder_name} 已存在，跳过处理该文件夹")
+            loguru.logger.info(f"Folder {folder_name} already exists, skipping")
             continue
         output_folder.mkdir(parents=True, exist_ok=True)
         for input_file in files:
@@ -85,28 +85,28 @@ def filter_csi_data(file_path: Dict[str, List[str]]) -> None:
                 'source_line_numbers': source_line_numbers,
                 'filtered_sha256': hashlib.sha256(output_path.read_bytes()).hexdigest(),
             }
-            output_path.with_name(f"DUT{device_id}_来源索引.json").write_text(
+            output_path.with_name(f"DUT{device_id}_source_index.json").write_text(
                 json.dumps(provenance, ensure_ascii=False, indent=2), encoding='utf-8')
-            loguru.logger.info(f"DUT{device_id} 清洗完成：有效 {len(source_line_numbers)} 帧，无效 {invalid_count} 行")
+            loguru.logger.info(f"DUT{device_id} cleaned: {len(source_line_numbers)} valid frames, {invalid_count} invalid lines")
 
 
 def process_csi_data(file_path: Dict[str, List[str]]) -> None:
     for folder_name, files in file_path.items():
         output_folder = OUTPUT_ROOT / "filtered" / folder_name
         if output_folder.exists() and any(output_folder.glob("*.npz")):
-            loguru.logger.info(f"文件夹 {folder_name} 中已有处理后的npz文件，跳过处理该文件夹")
+            loguru.logger.info(f"Folder {folder_name} already has cleaned npz files, skipping")
             continue
 
         output_folder.mkdir(parents=True, exist_ok=True)
-        loguru.logger.info(f"处理数据时创建文件夹: {folder_name}")
+        loguru.logger.info(f"Creating folder for cleaned data: {folder_name}")
 
         for input_file in files:
             device_id = re.search(r'\d+', str(Path(input_file).name)).group(0)
 
             provenance = json.loads(Path(input_file).with_name(
-                f"DUT{device_id}_来源索引.json").read_text(encoding='utf-8'))
+                f"DUT{device_id}_source_index.json").read_text(encoding='utf-8'))
             if hashlib.sha256(Path(input_file).read_bytes()).hexdigest() != provenance['filtered_sha256']:
-                raise ValueError(f"清洗后的TXT已变化，原始行号映射失效：{input_file}")
+                raise ValueError(f"Cleaned TXT changed after indexing; line map invalid: {input_file}")
             ap_data = []
             sta_data = []
             source_line_numbers = []
@@ -129,7 +129,7 @@ def process_csi_data(file_path: Dict[str, List[str]]) -> None:
                         sta_data.append(sta_complex)
                         source_line_numbers.append(provenance['source_line_numbers'][line_idx])
                     except json.JSONDecodeError:
-                        loguru.logger.warning(f"第{line_idx}行JSON解析错误，跳过")
+                        loguru.logger.warning(f"JSON parse error at line {line_idx}, skipped")
                         continue
 
             output_path = output_folder / f"DUT{device_id}.npz"
@@ -140,10 +140,10 @@ def process_csi_data(file_path: Dict[str, List[str]]) -> None:
                      source_txt=provenance['source_txt'],
                      source_sha256=provenance['source_sha256'])
 
-            loguru.logger.info(f"总样本数: {len(ap_data)}")
-            loguru.logger.info(f"AP数据形状: {np.array(ap_data).shape}")
-            loguru.logger.info(f"STA数据形状: {np.array(sta_data).shape}")
-            loguru.logger.info(f"保存到: {output_path}")
+            loguru.logger.info(f"Total samples: {len(ap_data)}")
+            loguru.logger.info(f"AP array shape: {np.array(ap_data).shape}")
+            loguru.logger.info(f"STA array shape: {np.array(sta_data).shape}")
+            loguru.logger.info(f"Saved to: {output_path}")
 
 
 
@@ -156,11 +156,11 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
     for folder_name, files in filepath.items():
         output_folder = OUTPUT_ROOT / "pre_data" / folder_name
         if output_folder.exists() and any(output_folder.glob("*.npz")):
-            loguru.logger.info(f"文件夹 {folder_name} 中已有预处理后的npz文件，跳过处理该文件夹")
+            loguru.logger.info(f"Folder {folder_name} already has preprocessed npz files, skipping")
             continue
 
         output_folder.mkdir(parents=True, exist_ok=True)
-        loguru.logger.info(f"预处理数据时创建文件夹: {folder_name}")
+        loguru.logger.info(f"Creating folder for preprocessed data: {folder_name}")
 
         for input_file in files:
             device_id = re.search(r'\d+', str(Path(input_file).name)).group(0)
@@ -170,7 +170,7 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                 sta_data = data['sta']
 
                 loguru.logger.info(
-                    f"开始处理文件 {Path(input_file).name}, 原始数据形状: AP{ap_data.shape}, STA{sta_data.shape}")
+                    f"Processing {Path(input_file).name}, raw shapes: AP{ap_data.shape}, STA{sta_data.shape}")
 
                 ap_frame = ap_data[:, data_idx]
                 sta_frame = sta_data[:, data_idx]
@@ -182,7 +182,7 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                             amp_norm = np.abs(csi[i, :]) / np.sqrt(mean_power)
                         else:
                             # amp_norm = np.ones_like(np.abs(csi[i, :]))
-                            loguru.logger.warning(f"第{i}帧数据幅度过小或为零，已跳过")
+                            loguru.logger.warning(f"Frame {i} has near-zero amplitude, skipped")
                             continue
 
                         phase = np.unwrap(np.angle(csi[i, :]))
@@ -213,7 +213,7 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                 effective_index = np.intersect1d(condition1, condition2)
                 effective_index = np.intersect1d(effective_index, condition3)
 
-                loguru.logger.info(f"原始帧数: {ap_frame.shape[0]}, 质量筛选后有效帧数: {len(effective_index)}")
+                loguru.logger.info(f"Raw frames: {ap_frame.shape[0]}, frames passing quality check: {len(effective_index)}")
 
                 pearson_coeffs = []
 
@@ -225,7 +225,7 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                         coef, _ = pearsonr(ap_amp, sta_amp)
                         pearson_coeffs.append(coef)
                     except Exception as e:
-                        loguru.logger.warning(f"第{idx}帧皮尔逊系数计算失败: {e}")
+                        loguru.logger.warning(f"Pearson correlation failed at frame {idx}: {e}")
                         pearson_coeffs.append(np.nan)
 
                 pearson_coeffs = np.array(pearson_coeffs)
@@ -234,15 +234,15 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                     pearson_coeffs, delta_amp[effective_index], delta_phase[effective_index])
                 for attempt in attempts:
                     loguru.logger.info(
-                        f"DUT{device_id} 阈值 {attempt['threshold']:.2f}："
-                        f"{attempt['candidate_count']} 帧通过")
+                        f"DUT{device_id} threshold {attempt['threshold']:.2f}: "
+                        f"{attempt['candidate_count']} frames pass")
                 final_indices = effective_index[selected]
                 status = 'ok' if len(selected) == TARGET_FRAMES else 'insufficient'
                 destination = output_folder if status == 'ok' else OUTPUT_ROOT / 'insufficient_data' / folder_name
                 destination.mkdir(parents=True, exist_ok=True)
                 source_lines = data['source_line_numbers']
                 if source_lines.shape != (len(ap_data),):
-                    raise ValueError(f"原始行号数量与CSI帧数不一致：{input_file}")
+                    raise ValueError(f"Source line count does not match CSI frame count: {input_file}")
                 frame_data = {
                     'ap': ap_frame[final_indices], 'sta': sta_frame[final_indices],
                     'effective_indices': final_indices,
@@ -275,24 +275,24 @@ def csi_pre(filepath: Dict[str, List[str]]) -> List[dict]:
                     'missing_count': max(0, TARGET_FRAMES - len(selected)),
                     'amp_threshold': amp_residual, 'phase_threshold': float(phase_threshold),
                     'sta_min_amplitude_threshold': 0.1,
-                    'ranking': '皮尔逊降序、幅度残差升序、相位残差升序的平均名次；同分按原始顺序',
-                    'save_order': '原始采集顺序；CSV索引从0开始，原始文件行号从1开始',
+                    'ranking': 'mean rank of Pearson descending, amplitude residual ascending and phase residual ascending; ties keep source order',
+                    'save_order': 'source acquisition order; CSV indices start at 0, source line numbers at 1',
                     'reason': '' if status == 'ok' else (
-                        '三项质量筛选后不足2000帧' if len(effective_index) < TARGET_FRAMES else
-                        '有限皮尔逊系数不足2000帧' if np.count_nonzero(np.isfinite(pearson_coeffs)) < TARGET_FRAMES else
-                        '降至最低阈值0.03仍不足2000帧'),
+                        'fewer than 2000 frames after the three quality checks' if len(effective_index) < TARGET_FRAMES else
+                        'fewer than 2000 finite Pearson coefficients' if np.count_nonzero(np.isfinite(pearson_coeffs)) < TARGET_FRAMES else
+                        'fewer than 2000 frames even at the 0.03 floor'),
                 }
                 save_pearson_frames(destination, device_id, frame_data, summary)
                 if len(selected):
                     np.savez(destination / f'DUT{device_id}.npz', **frame_data)
                 summaries.append(summary)
                 loguru.logger.info(
-                    f"DUT{device_id} 最终阈值={threshold:.2f}，候选={attempts[-1]['candidate_count']}，"
-                    f"保存={len(selected)}/{TARGET_FRAMES}，状态={status}，位置={destination}")
+                    f"DUT{device_id} final threshold={threshold:.2f}, candidates={attempts[-1]['candidate_count']}，"
+                    f"saved={len(selected)}/{TARGET_FRAMES}, status={status}, path={destination}")
     if summaries:
         fields = ['device', 'group', 'status', 'initial_threshold', 'final_threshold',
                   'quality_frame_count', 'candidate_count', 'saved_count', 'missing_count', 'reason']
-        with (OUTPUT_ROOT / '设备筛选汇总.csv').open('w', encoding='utf-8-sig', newline='') as stream:
+        with (OUTPUT_ROOT / 'device_selection_summary.csv').open('w', encoding='utf-8-sig', newline='') as stream:
             writer = csv.DictWriter(stream, fieldnames=fields, extrasaction='ignore')
             writer.writeheader()
             writer.writerows(summaries)
@@ -303,7 +303,7 @@ def save_pearson_frames(output_folder, device_id, frame_data, summary):
     source = Path(frame_data['source_txt'])
     source_bytes = source.read_bytes()
     if hashlib.sha256(source_bytes).hexdigest() != frame_data['source_sha256']:
-        raise ValueError(f"原始文件已变化，停止导出以避免索引错位：{source}")
+        raise ValueError(f"Source file changed; export stopped to avoid index mismatch: {source}")
     lines = source_bytes.decode('utf-8', errors='ignore').splitlines()
     source_indices = np.asarray(frame_data['source_line_numbers'])
     count = len(frame_data['ap'])
@@ -313,7 +313,7 @@ def save_pearson_frames(output_folder, device_id, frame_data, summary):
             or not np.issubdtype(source_indices.dtype, np.integer)
             or np.any(source_indices < 1) or np.any(source_indices > len(lines))
             or np.any(np.diff(source_indices) <= 0)):
-        raise ValueError(f"原始行号与所选帧不一致：{source}")
+        raise ValueError(f"Source line numbers do not match the selected frames: {source}")
     output_folder = Path(output_folder)
     output_folder.mkdir(parents=True, exist_ok=True)
     raw_folder = (OUTPUT_ROOT / 'pearson_filtered' / summary['group']
@@ -326,7 +326,7 @@ def save_pearson_frames(output_folder, device_id, frame_data, summary):
     header = ['output_index_0based', 'source_line_1based', 'filtered_frame_index_0based',
               'quality_rank', 'quality_score', 'pearson_coeff', 'amp_residual',
               'phase_residual', 'sta_min_amplitude', 'final_pearson_threshold']
-    csv_path = output_folder / f'DUT{device_id}_帧索引.csv'
+    csv_path = output_folder / f'DUT{device_id}_frame_index.csv'
     with csv_path.open('w', encoding='utf-8-sig', newline='') as stream:
         writer = csv.writer(stream)
         writer.writerow(header)
@@ -336,7 +336,7 @@ def save_pearson_frames(output_folder, device_id, frame_data, summary):
                              float(frame_data['pearson_coeffs'][i]), float(frame_data['amp_residuals'][i]),
                              float(frame_data['phase_residuals'][i]), float(frame_data['sta_min_amplitudes'][i]),
                              summary['final_threshold']])
-    summary_path = output_folder / f'DUT{device_id}_筛选说明.json'
+    summary_path = output_folder / f'DUT{device_id}_filter_report.json'
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
     if raw_folder != output_folder:
         (raw_folder / csv_path.name).write_bytes(csv_path.read_bytes())
@@ -357,18 +357,18 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
     for folder_name, files in filepath.items():
         output_folder = OUTPUT_ROOT / "data2" / folder_name
         if output_folder.exists() and any(output_folder.glob("*.npz")):
-            loguru.logger.info(f"文件夹 {folder_name} 中已有RFF数据文件，跳过处理该文件夹")
+            loguru.logger.info(f"Folder {folder_name} already has RFF files, skipping")
             continue
 
         output_folder.mkdir(parents=True, exist_ok=True)
-        loguru.logger.info(f"处理RFF数据时创建文件夹: {folder_name}")
+        loguru.logger.info(f"Creating folder for RFF data: {folder_name}")
 
         for input_path in files:
             device_id = re.search(r'\d+', str(Path(input_path).name)).group(0)
 
             with np.load(input_path, allow_pickle=True) as data:
                 if 'ap' not in data or 'sta' not in data or 'pearson_coeffs' not in data:
-                    loguru.logger.warning(f"文件 {input_path} 缺少必要数据，跳过")
+                    loguru.logger.warning(f"File {input_path} lacks required data, skipped")
                     continue
 
                 ap = data['ap']
@@ -377,19 +377,19 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
 
                 device_threshold = float(data['pearson_threshold']) if 'pearson_threshold' in data else pearson_threshold
                 if ap.shape[0] == 0:
-                    loguru.logger.warning(f"设备 DUT{device_id} 无数据，跳过RFF")
+                    loguru.logger.warning(f"Device DUT{device_id} has no data, skipping RFF")
                     continue
-                loguru.logger.info(f"设备 DUT{device_id}: 加载 {ap.shape[0]} 帧数据，采用最终阈值 {device_threshold:.2f}")
+                loguru.logger.info(f"Device DUT{device_id}: loaded {ap.shape[0]} frames, final threshold {device_threshold:.2f}")
                 loguru.logger.info(
-                    f"皮尔逊系数范围: [{np.nanmin(pearson_coeffs):.4f}, {np.nanmax(pearson_coeffs):.4f}]")
+                    f"Pearson range: [{np.nanmin(pearson_coeffs):.4f}, {np.nanmax(pearson_coeffs):.4f}]")
 
                 pearson_valid_mask = (pearson_coeffs >= device_threshold) & np.isfinite(pearson_coeffs)
                 pearson_valid_indices = np.where(pearson_valid_mask)[0]
 
                 loguru.logger.info(
-                    f"皮尔逊系数筛选: {len(pearson_valid_indices)}/{len(pearson_coeffs)} 帧通过 (最终阈值: {device_threshold:.2f})")
+                    f"Pearson filter: {len(pearson_valid_indices)}/{len(pearson_coeffs)} frames pass (final threshold: {device_threshold:.2f})")
                 if len(pearson_valid_indices) == 0:
-                    loguru.logger.warning(f"设备 DUT{device_id} 没有满足皮尔逊系数阈值的帧，跳过")
+                    loguru.logger.warning(f"Device DUT{device_id} has no frame meeting the Pearson threshold, skipping")
                     continue
 
                 ap = ap[pearson_valid_indices]
@@ -400,15 +400,15 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                     if not np.any(ap[i] == 0):
                         valid_indices.append(i)
                     else:
-                        loguru.logger.warning(f"第 {i} 帧数据存在零值，跳过该帧。")
+                        loguru.logger.warning(f"Frame {i} contains zeros, skipped")
 
                 if len(valid_indices) == 0:
-                    loguru.logger.error(f"文件 {input_path} 没有有效数据")
+                    loguru.logger.error(f"File {input_path} has no valid data")
                     continue
 
                 ap = ap[valid_indices]
                 sta = sta[valid_indices]
-                loguru.logger.info(f"零值筛选后剩余: {ap.shape[0]} 帧")
+                loguru.logger.info(f"Frames left after zero check: {ap.shape[0]}")
 
                 def wavelet_split_and_recombine(ap_frame, sta_frame, wavelet, level):
                     coeffs_ap = pywt.wavedec(ap_frame, wavelet, level=level)
@@ -438,7 +438,7 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                     rff_frame = wavelet_split_and_recombine(ap[i], sta[i], wavelet, level)
                     rff_combined.append(rff_frame)
                 rff_combined = np.array(rff_combined)
-                loguru.logger.info(f"小波分频处理并重组后RFF形状: {rff_combined.shape}")
+                loguru.logger.info(f"RFF shape after wavelet band splitting: {rff_combined.shape}")
 
                 if mode == 'imaginary':
                     rff_1 = np.real(rff_combined)
@@ -449,7 +449,7 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
 
                 total_frames = rff_1.shape[0]
                 if total_frames < stacking:
-                    loguru.logger.warning(f"文件 {input_path} 有效帧数不足 {stacking} 帧，跳过")
+                    loguru.logger.warning(f"File {input_path} has fewer than {stacking} valid frames, skipped")
                     continue
 
                 window_count = total_frames - stacking + 1
@@ -471,57 +471,57 @@ def get_rff(filepath: Dict[str, List[str]], stacking=50, pearson_threshold=None,
                 rff_2 = np.array(rff_2_windowed)
 
                 loguru.logger.info(
-                    f"滑动窗口处理: 原始帧数 {total_frames}, 窗口大小 {stacking}, 生成窗口数 {window_count}")
+                    f"Sliding window: {total_frames} raw frames, window {stacking}, {window_count}")
 
                 output_path = output_folder / f"DUT{device_id}.npz"
                 if mode == 'imaginary':
                     np.savez(output_path,
                              real=rff_1,
                              imag=rff_2)
-                    loguru.logger.info(f"RFF实部虚部模式，保存到: {output_path}")
+                    loguru.logger.info(f"RFF real/imag mode, saved to: {output_path}")
                 else:
                     np.savez(output_path,
                              amplitude=rff_1,
                              phase=rff_2)
-                    loguru.logger.info(f"RFF幅度相位，保存到: {output_path}")
+                    loguru.logger.info(f"RFF amplitude/phase mode, saved to: {output_path}")
 
-                loguru.logger.info(f"RFF数据形状: {rff_1.shape}")
+                loguru.logger.info(f"RFF data shape: {rff_1.shape}")
                 loguru.logger.info(
-                    f"最终数据利用率: {total_frames}/{len(pearson_coeffs)} = {total_frames / len(pearson_coeffs):.2%}")
+                    f"Final utilisation: {total_frames}/{len(pearson_coeffs)} = {total_frames / len(pearson_coeffs):.2%}")
 
 
 def main():
     global OUTPUT_ROOT
     import pywt
     if not INPUT_DIR.is_dir():
-        raise FileNotFoundError(f"输入文件夹不存在，请修改 INPUT_DIR：{INPUT_DIR}")
+        raise FileNotFoundError(f"Input folder not found; update INPUT_DIR: {INPUT_DIR}")
     inputs = [INPUT_DIR / f"{i:02d}.txt" if (INPUT_DIR / f"{i:02d}.txt").is_file()
               else INPUT_DIR / f"{i:02d}.csv" for i in DEVICE_IDS]
     missing = [str(p) for p in inputs if not p.is_file()]
     if missing:
-        raise FileNotFoundError("以下输入文件不存在；请检查 DEVICE_IDS 或文件名：\n" + "\n".join(missing))
-    OUTPUT_ROOT = OUTPUT_BASE / datetime.now().strftime("运行_%Y%m%d_%H%M%S_%f")
+        raise FileNotFoundError("Missing input files; check DEVICE_IDS or file names:\n" + "\n".join(missing))
+    OUTPUT_ROOT = OUTPUT_BASE / datetime.now().strftime("run_%Y%m%d_%H%M%S_%f")
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=False)
-    sink = loguru.logger.add(str(OUTPUT_ROOT / "运行日志.txt"), encoding="utf-8")
+    sink = loguru.logger.add(str(OUTPUT_ROOT / "run.log"), encoding="utf-8")
     try:
-        loguru.logger.info(f"输入目录: {INPUT_DIR}")
-        loguru.logger.info(f"本次输出目录: {OUTPUT_ROOT}")
+        loguru.logger.info(f"Input directory: {INPUT_DIR}")
+        loguru.logger.info(f"Output directory: {OUTPUT_ROOT}")
         filter_csi_data({GROUP_NAME: [str(p) for p in inputs]})
         def stage_files(folder, extension):
             return {GROUP_NAME: sorted(str(p) for p in (OUTPUT_ROOT / folder / GROUP_NAME).glob(extension))}
         process_csi_data(stage_files("filtered", "*.txt"))
         summaries = csi_pre(stage_files("filtered", "*.npz"))
-        loguru.logger.info("设备最终阈值汇总：")
+        loguru.logger.info("Final per-device thresholds:")
         for item in summaries:
             loguru.logger.info(f"{item['device']}：0.88 → {item['final_threshold']:.2f}，"
-                               f"保存 {item['saved_count']}/2000 帧，{item['status']}")
+                               f"saved {item['saved_count']}/2000 frames, {item['status']}")
         get_rff(stage_files("pre_data", "*.npz"), stacking=50)
         produced = list((OUTPUT_ROOT / "data2" / GROUP_NAME).glob("*.npz"))
-        loguru.logger.info(f"流程结束：{len(inputs)}台输入设备，{len(produced)}台生成最终RFF。")
-        loguru.logger.info(f"皮尔逊通过的完整原始JSON及逐帧索引：{OUTPUT_ROOT / 'pearson_filtered' / GROUP_NAME}")
+        loguru.logger.info(f"Done: {len(inputs)} input devices, {len(produced)} produced final RFF.")
+        loguru.logger.info(f"Pearson-passed raw JSON and per-frame index: {OUTPUT_ROOT / 'pearson_filtered' / GROUP_NAME}")
         if len(produced) < len(inputs):
-            loguru.logger.warning("部分设备未生成RFF；查看设备筛选汇总.csv和insufficient_data。皮尔逊最低0.03，三项质量门槛不变。")
-        print(f"结果位置：{OUTPUT_ROOT}")
+            loguru.logger.warning("Some devices produced no RFF; check device_selection_summary.csv and insufficient_data. Pearson floor 0.03, three quality gates unchanged.")
+        print(f"Results: {OUTPUT_ROOT}")
     finally:
         loguru.logger.remove(sink)
 
