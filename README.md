@@ -161,7 +161,7 @@ cd code/STA_CSI/STA
 **Configuration**: edit the four entries at the top of the file, using relative paths.
 
 ```python
-INPUT_DIR   = Path("data/raw/AP01-1/LoS")
+INPUT_DIR   = Path("data/Raw CSI/AP01-1/LoS")
 OUTPUT_BASE = Path("outputs")
 GROUP_NAME  = "LoS"
 DEVICE_IDS  = range(1, 15)
