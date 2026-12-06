@@ -1,6 +1,6 @@
 # 代码与运行流程
 
-从采集到出结果，代码由三部分组成：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。`figures/` 只交代采集环境，不在链路中。细节以各子项目的 README 为准，本文不重复。环境与配置统一放在第 6 节。
+从采集到出结果，代码由三部分组成：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。
 
 ---
 
