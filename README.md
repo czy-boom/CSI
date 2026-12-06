@@ -153,7 +153,7 @@ cd code/STA_CSI/STA
 ```python
 INPUT_DIR   = Path("data/raw/AP01-1/LoS")
 OUTPUT_BASE = Path("outputs")
-GROUP_NAME  = "los"
+GROUP_NAME  = "LoS"
 DEVICE_IDS  = range(1, 15)
 ```
 

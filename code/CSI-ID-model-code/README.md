@@ -25,10 +25,10 @@ python cabled_replay.py --data "path/to/preprocessed CSI"
 ```text
 path/to/preprocessed CSI/
   AP01-1/
-    zl/      DUT01.csv ... DUT14.csv
-    los/     DUT01.csv ... DUT14.csv
-    nolos/   DUT01.csv ... DUT14.csv
-    move/    DUT01.csv ... DUT14.csv
+    Cabled/    DUT01.csv ... DUT14.csv
+    LoS/       DUT01.csv ... DUT14.csv
+    NLoS/      DUT01.csv ... DUT14.csv
+    Mobility/  DUT01.csv ... DUT14.csv
 ```
 
 Each CSV needs 2,000 observations and 50 pairs of `AP_csi0real` / `AP_csi0imag` through `AP_csi49real` / `AP_csi49imag`. The data package is distributed separately. By default the scripts use AP01 on channel 1; pass `--ap-channel` to select another directory set. For each device the first 79 windows are used for training, the 80th is skipped as a gap, and the last 20 are used for testing. Both entry points use random seeds 42, 43 and 44, and training always starts from scratch.

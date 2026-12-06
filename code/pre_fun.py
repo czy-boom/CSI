@@ -11,9 +11,9 @@ from datetime import datetime
 from scipy.stats import pearsonr, rankdata
 
 
-INPUT_DIR = Path("data/raw/AP01-1/nolos")
+INPUT_DIR = Path("data/raw/AP01-1/LoS")
 OUTPUT_BASE = Path(r"C:\Users\VICTUS\Desktop\1")
-GROUP_NAME = "move"
+GROUP_NAME = "LoS"
 DEVICE_IDS = range(1, 15)
 OUTPUT_ROOT = OUTPUT_BASE
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-SCENES = {"Cabled": "zl", "LoS": "los", "NLoS": "nolos", "Move": "move"}
+SCENES = {"Cabled": "Cabled", "LoS": "LoS", "NLoS": "NLoS", "Move": "Mobility"}
 AIR = ("LoS", "NLoS", "Move")
 WINDOW = 20
 TRAIN = slice(0, 79)
