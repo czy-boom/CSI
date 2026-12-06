@@ -64,21 +64,57 @@ def filter_csi_data(file_path: Dict[str, List[str]]) -> None:
             output_path = output_folder / f"DUT{device_id}.csv"
             source_line_numbers = []
             invalid_count = 0
-            with output_path.open('w', encoding='utf-8') as outfile:
-                for line_num, line in enumerate(source_bytes.decode('utf-8', errors='ignore').splitlines(), 1):
-                    line = line.strip()
-                    if not line:
-                        continue
-                    if line.startswith('{"AP_csiArray":[') and '"STA_csiArray":[' in line and line.endswith(']}'):
+            raw_lines = source_bytes.decode('utf-8', errors='ignore').splitlines()
+            wide_header = next((csv.reader([line]).__next__() for line in raw_lines
+                                if line.lstrip('\ufeff').startswith('frame_index_0based')), None)
+            if wide_header and 'AP_csi0imag' in wide_header and 'STA_csi0imag' in wide_header:
+                column = {name.strip().lstrip('\ufeff'): index for index, name in enumerate(wide_header)}
+                def number(value):
+                    return float(value) if ('.' in value or 'e' in value.lower()) else int(value)
+                with output_path.open('w', encoding='utf-8') as outfile:
+                    for line_num, line in enumerate(raw_lines, 1):
+                        if line_num == 1 or not line.strip():
+                            continue
+                        values = next(csv.reader([line]))
+                        if len(values) != len(wide_header):
+                            invalid_count += 1
+                            continue
                         try:
-                            row = json.loads(line)
-                            if len(row['AP_csiArray']) == 132 and len(row['STA_csiArray']) == 132:
-                                outfile.write(line + '\n')
-                                source_line_numbers.append(line_num)
-                                continue
-                        except (json.JSONDecodeError, KeyError, TypeError):
-                            pass
-                    invalid_count += 1
+                            ap_array = [number(values[column['frame_index_0based']]),
+                                        number(values[column['AP_RSSI']]),
+                                        number(values[column['AP_noise']]),
+                                        number(values[column['AP_mark']])]
+                            sta_array = [number(values[column['frame_index_0based']]),
+                                         number(values[column['STA_RSSI']]),
+                                         number(values[column['STA_noise']]),
+                                         number(values[column['STA_mark']])]
+                            for index in range(64):
+                                ap_array.append(number(values[column[f'AP_csi{index}real']]))
+                                ap_array.append(number(values[column[f'AP_csi{index}imag']]))
+                                sta_array.append(number(values[column[f'STA_csi{index}real']]))
+                                sta_array.append(number(values[column[f'STA_csi{index}imag']]))
+                        except (KeyError, ValueError):
+                            invalid_count += 1
+                            continue
+                        outfile.write(json.dumps({'AP_csiArray': ap_array, 'STA_csiArray': sta_array},
+                                                 separators=(',', ':')) + '\n')
+                        source_line_numbers.append(line_num)
+            else:
+                with output_path.open('w', encoding='utf-8') as outfile:
+                    for line_num, line in enumerate(raw_lines, 1):
+                        line = line.strip()
+                        if not line:
+                            continue
+                        if line.startswith('{"AP_csiArray":[') and '"STA_csiArray":[' in line and line.endswith(']}'):
+                            try:
+                                row = json.loads(line)
+                                if len(row['AP_csiArray']) == 132 and len(row['STA_csiArray']) == 132:
+                                    outfile.write(line + '\n')
+                                    source_line_numbers.append(line_num)
+                                    continue
+                            except (json.JSONDecodeError, KeyError, TypeError):
+                                pass
+                        invalid_count += 1
             provenance = {
                 'source_txt': str(input_file.resolve()),
                 'source_sha256': hashlib.sha256(source_bytes).hexdigest(),
