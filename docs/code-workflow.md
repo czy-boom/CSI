@@ -29,8 +29,6 @@ mode_index=0
 peer_ip=192.168.31.5
 ```
 
-`peer_ip` 改为对端实际地址。串口波特率等参数在 `sdkconfig`。
-
 ### 2.2 运行
 
 ```bash
