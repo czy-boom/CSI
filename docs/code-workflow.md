@@ -1,6 +1,6 @@
 # 代码运行流程
 
-从采集到出结果，代码按三段推进：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。`figures/` 只交代采集环境，不在链路中。细节以各子项目的 README 为准，本文不重复。
+从采集到出结果，代码按三段推进：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。`figures/` 只交代采集环境，不在链路中。细节以各子项目的 README 为准，本文不重复。环境与配置统一放在第 7 节。
 
 ---
 
@@ -20,18 +20,7 @@
 
 ## 2. 阶段一：STA_CSI 采集
 
-### 2.1 运行环境
-
-固件工程依赖 ESP-IDF 工具链，不是 Python 项目。
-
-| 项目 | 要求 |
-|---|---|
-| ESP-IDF | v4.4.2，`idf.py` 可用 |
-| 环境激活 | `. $HOME/esp/esp-idf/export.sh`，路径按本机改 |
-| 串口 | AP、STA 各占一个，脚本默认 `/dev/ttyUSB0`、`/dev/ttyUSB1` |
-| 驱动 | Windows 需 CP210x 或 CH34x |
-
-### 2.2 配置
+### 2.1 配置
 
 唯一入口是 `AP/main/config.ini`：
 
@@ -46,18 +35,18 @@ peer_ip=192.168.31.5
 
 `peer_ip` 改为对端实际地址。串口波特率等参数在 `sdkconfig`。
 
-### 2.3 运行
+### 2.2 运行
 
 ```bash
 cd code/STA_CSI/AP
-./flash.sh            # fullclean + build + 烧录（ttyUSB0）
+./flash.sh            # fullclean + build + 烧录
 ./monitor.sh          # 查看串口输出
 
 cd code/STA_CSI/STA
-./gather_csi.sh       # 烧录 + 串口输出 tee 到文件（ttyUSB1）
+./gather_csi.sh       # 烧录 + 串口输出 tee 到文件
 ```
 
-### 2.4 输出
+### 2.3 输出
 
 串口逐行输出 JSON：`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `01.txt`–`14.txt`，交给阶段二。
 
@@ -66,8 +55,6 @@ cd code/STA_CSI/STA
 ---
 
 ## 3. 阶段二：pre_fun.py 预处理
-
-环境为 Python 3.9+ 与 numpy、scipy、pandas、PyWavelets、loguru（见第 7 节）。
 
 ### 3.1 输入
 
@@ -112,8 +99,6 @@ python code/pre_fun.py
 ---
 
 ## 4. 阶段三：CSI-ID-model-code 识别
-
-环境为 Python 3.12/3.13，依赖见 `requirements.txt`（torch 2.9.0 CPU 等），详见第 7 节。
 
 ### 4.1 输入
 
@@ -170,13 +155,25 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 
 ---
 
-## 7. 运行环境与配置
+## 7. 环境与配置
 
-三套环境彼此独立。
+### 7.1 固件侧
+
+| 项目 | 要求 |
+|---|---|
+| ESP-IDF | v4.4.2，`idf.py` 可用 |
+| 环境激活 | `. $HOME/esp/esp-idf/export.sh`，路径按本机改 |
+| 串口 | AP、STA 各占一个，脚本默认 `/dev/ttyUSB0`、`/dev/ttyUSB1` |
+| 驱动 | Windows 需 CP210x 或 CH34x |
+
+`.sh` 中写死的 IDF 路径与串口编号属硬件配置，换机器必改。
+
+### 7.2 Python 侧
+
+两套环境彼此独立。
 
 | 用途 | 环境 | 依赖 |
 |---|---|---|
-| 固件 | ESP-IDF v4.4.2 | 工具链、串口驱动 |
 | 预处理 | Python 3.9+ | numpy、scipy、pandas、PyWavelets、loguru |
 | 模型 | Python 3.12/3.13 | `code/CSI-ID-model-code/requirements.txt` |
 
@@ -185,7 +182,7 @@ cd code/CSI-ID-model-code
 python -m pip install -r requirements.txt
 ```
 
-目录：
+### 7.3 目录与路径
 
 ```
 CSI/
@@ -198,7 +195,4 @@ CSI/
 └── docs/                   本文档
 ```
 
-路径约定两条：
-
-- Python 侧不保留绝对路径。`pre_fun.py` 的四项与模型 `--data` 均用相对路径，工作目录分别为仓库根与 `code/CSI-ID-model-code/`。
-- 固件 `.sh` 中写死 `$HOME/esp/esp-idf/export.sh` 与串口编号，属硬件配置，换机器必改。
+Python 侧不保留绝对路径：`pre_fun.py` 四项与模型 `--data` 均用相对路径，工作目录分别为仓库根与 `code/CSI-ID-model-code/`。
