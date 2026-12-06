@@ -1,24 +1,24 @@
 # 代码运行流程
 
-从采集到出结果，代码按三段推进：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。`figures/` 只交代采集环境，不在链路中。细节以各子项目的 README 为准，本文不重复。环境与配置统一放在第 7 节。
+从采集到出结果，代码由三部分组成：`code/STA_CSI/` → `code/pre_fun.py` → `code/CSI-ID-model-code/`。`figures/` 只交代采集环境，不在链路中。细节以各子项目的 README 为准，本文不重复。环境与配置统一放在第 7 节。
 
 ---
 
 ## 1. 代码整体介绍
 
-每段的产物即下一段的输入。
+前一部分的产物即后一部分的输入。
 
-| 阶段 | 位置 | 职责 | 产物 |
+| 代码 | 位置 | 职责 | 产物 |
 |---|---|---|---|
-| ① 采集 | `code/STA_CSI/AP`、`STA` | 两端各自接收 CSI，网络交换后按行打印 | 逐行 JSON 文本 |
-| ② 预处理 | `code/pre_fun.py` | 清洗、复数复原、子载波选择、帧筛选 | `filtered/`、`pre_data/`、`data2/` |
-| ③ 识别 | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测 | `results/*.csv` |
+| `STA_CSI` | `code/STA_CSI/AP`、`STA` | 两端各自接收 CSI，网络交换后按行打印 | 逐行 JSON 文本 |
+| `pre_fun.py` | `code/pre_fun.py` | 清洗、复数复原、子载波选择、帧筛选 | `filtered/`、`pre_data/`、`data2/` |
+| `CSI-ID-model-code` | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测 | `results/*.csv` |
 
 `data/Raw CSI/` 是原始存档，不参与计算。
 
 ---
 
-## 2. 阶段一：STA_CSI 采集
+## 2. STA_CSI
 
 ### 2.1 配置
 
@@ -48,13 +48,13 @@ cd code/STA_CSI/STA
 
 ### 2.3 输出
 
-串口逐行输出 JSON：`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `01.txt`–`14.txt`，交给阶段二。
+串口逐行输出 JSON：`AP_csiArray` 与 `STA_csiArray` 各 132 个元素，前 4 个非 CSI。落盘后按设备编号命名 `01.txt`–`14.txt`，交给 pre_fun.py。
 
 > `AP/README.md` 与 `STA/README.md` 仍是 ESP-IDF 示例原文件，不描述本工程；实际行为以 `main/scan.c` 与 `config.ini` 为准。
 
 ---
 
-## 3. 阶段二：pre_fun.py 预处理
+## 3. pre_fun.py
 
 ### 3.1 输入
 
@@ -98,7 +98,7 @@ python code/pre_fun.py
 
 ---
 
-## 4. 阶段三：CSI-ID-model-code 识别
+## 4. CSI-ID-model-code
 
 ### 4.1 输入
 
