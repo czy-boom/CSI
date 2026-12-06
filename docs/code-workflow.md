@@ -12,8 +12,6 @@
 | `pre_fun.py`        | `code/pre_fun.py`         | 清洗、复数复原、子载波选择、帧筛选    | `filtered/`、`pre_data/`、`data2/` |
 | `CSI-ID-model-code` | `code/CSI-ID-model-code/` | 窗口化、训练、同条件与跨场景评测     | `results/*.csv`                  |
 
-`data/Raw CSI/` 是原始存档，不参与计算。
-
 ---
 
 ## 2. STA_CSI
