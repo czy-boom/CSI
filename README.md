@@ -149,7 +149,7 @@ cd code/STA_CSI/STA
 ./gather_csi.sh       # flash + tee serial output to a file
 ```
 
-**Output**: one JSON object per line on the serial port, with `AP_csiArray` and `STA_csiArray` holding 132 elements each, the first four of which are not CSI. The dumped files are named `DUT01.csv`–`DUT14.csv` by device number and passed to `pre_fun.py`.
+**Output**: the AP prints one JSON object per line over the serial port; the `AP_csiArray` array holds 132 elements, of which the first four are non-CSI fields and the remaining 128 are CSI data. Captured files are saved as CSV files named by device number (`DUT01.csv` to `DUT14.csv`) and then passed to `pre_fun.py` for preprocessing.
 
 ### pre_fun.py
 
