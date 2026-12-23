@@ -206,7 +206,7 @@ python cabled_replay.py --data "../../data/Preprocessed CSI" --ap-channel AP01-1
 1  Flash the AP and STA boards (peer_ip points to the STA)
 2  Arrange the scene, capture, obtain DUT01.csv … DUT14.csv
 3  Edit the four entries in pre_fun.py, then run python code/pre_fun.py
-4  Use pre_data/*.csv as the 200-column source
+4  Use the 100-column CSV files in pre_data/ as the source
 5  Arrange the files as <AP directory>/<scene>/DUTxx.csv
 6  cd code/CSI-ID-model-code and run benchmark.py / cabled_replay.py
 7  Compare against the values reported in the paper
