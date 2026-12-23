@@ -57,14 +57,14 @@ Requirements: ESP-IDF v4.4.2 with `idf.py` available; two USB serial ports (AP a
 CP210x or CH34x drivers on Windows.
 
 ```bash
-# AP board
+# AP board: flash the firmware, then monitor its serial output
 cd AP
 ./flash.sh        # full-clean, build and flash
-./monitor.sh      # view serial output
+./monitor.sh      # view serial output (records are printed on the AP side only)
 
-# STA board
+# STA board: flash the firmware; serial monitoring is only done on the AP side
 cd ../STA
-./gather_csi.sh   # flash and save serial output to a file
+./flash.sh        # full-clean, build and flash
 ```
 
 The `.sh` scripts contain machine-specific IDF paths and serial ports
