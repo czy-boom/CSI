@@ -197,11 +197,11 @@ static void udp_server_task_csi_comm(void *pvParameters)
                     }
                     {						
                         cJSON* root   =  cJSON_CreateObject();
-                        cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
+                        //cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
                         cJSON* AP_csiArray = cJSON_CreateIntArray(AP_csi,sizeof(AP_csi)/sizeof(AP_csi[0])); 
                                                         
                         cJSON_AddItemToObject(root, "AP_csiArray", AP_csiArray);
-                        cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
+                        //cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
                         // cJSON_AddItemToObject(root, "picture", picture_json);
                 
                         char* json_ptr = cJSON_PrintUnformatted(root);
@@ -367,11 +367,11 @@ static void udp_server_task_csi_test(void *pvParameters)
 
 							{						
 								cJSON* root   =  cJSON_CreateObject();
-								cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
+								//cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
 								cJSON* AP_csiArray = cJSON_CreateIntArray(AP_csi,sizeof(AP_csi)/sizeof(AP_csi[0])); 
 																
 								cJSON_AddItemToObject(root, "AP_csiArray", AP_csiArray);
-								cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
+								//cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
 						
 								char* json_ptr = cJSON_PrintUnformatted(root);
 								printf("%s\n",json_ptr);
@@ -537,11 +537,11 @@ static void udp_server_task_csi(void *pvParameters)
 
 							{						
 								cJSON* root   =  cJSON_CreateObject();
-								cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
+								//cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
 								cJSON* AP_csiArray = cJSON_CreateIntArray(AP_csi,sizeof(AP_csi)/sizeof(AP_csi[0])); 
 																
 								cJSON_AddItemToObject(root, "AP_csiArray", AP_csiArray);
-								cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
+								//cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
 								// cJSON_AddItemToObject(root, "picture", picture_json);
 						
 								char* json_ptr = cJSON_PrintUnformatted(root);
@@ -856,11 +856,11 @@ static void udp_server_task_INFO(void *pvParameters)
             if(buffer_csi[0] == AP_csi[0])
 			{						
                 cJSON* root   =  cJSON_CreateObject();
-                cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
-                //cJSON* AP_csiArray = cJSON_CreateIntArray(AP_csi,sizeof(AP_csi)/sizeof(AP_csi[0])); 
+                //cJSON* STA_csiArray = cJSON_CreateIntArray(STA_csi,sizeof(STA_csi)/sizeof(STA_csi[0]));  
+                cJSON* AP_csiArray = cJSON_CreateIntArray(AP_csi,sizeof(AP_csi)/sizeof(AP_csi[0])); 
                                                                     
-                //cJSON_AddItemToObject(root, "AP_csiArray", AP_csiArray);
-                cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
+                cJSON_AddItemToObject(root, "AP_csiArray", AP_csiArray);
+                //cJSON_AddItemToObject(root, "STA_csiArray", STA_csiArray);
                             
                 char* json_ptr = cJSON_PrintUnformatted(root);
                 printf("%s\n",json_ptr);
