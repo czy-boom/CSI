@@ -153,7 +153,7 @@ cd code/STA_CSI/STA
 
 ### pre_fun.py
 
-**Input**: line-delimited JSON named `DUT01.csv`–`DUT14.csv`, each line holding the two 132-element arrays. The 263-column raw CSV files can also be read directly.
+**Input**: raw data files named by device number (`DUT01.csv` to `DUT14.csv`), each line holding one JSON object whose `AP_csiArray` array contains 132 elements, of which the first four are non-CSI fields.
 
 **Configuration**: edit the four entries at the top of the file, using relative paths.
 
