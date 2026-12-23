@@ -8,22 +8,22 @@ This package contains the compact MLP baseline and the cabled-reference replay m
 | `cabled_replay.py` | Shift-aware whitening, same-device alignment, cabled-reference reconstruction and score fusion |
 | `data.py` | CSV fields, window feature extraction, data split and per-scene training configs |
 | `evaluate.py` | Evaluation pipeline and accuracy summarisation |
-| `verified_results/` | Results for every direction and every random seed, produced from the original preprocessed CSVs |
+| `verified_results/` | Results for every direction and every random seed, produced from the preprocessed CSVs in `data/Preprocessed CSI` |
 
 ## Running
 
-Python 3.12 or 3.13 is recommended. The reference environment is Python 3.13 with PyTorch 2.9.0 on CPU. Enter the unpacked directory and run:
+Python 3.12 or 3.13 is recommended. The reference environment is Python 3.13 with PyTorch 2.9.0 on CPU. Enter this directory (`code/CSI-ID-model-code`) and run:
 
 ```powershell
 python -m pip install -r requirements.txt
-python benchmark.py --data "path/to/preprocessed CSI"
-python cabled_replay.py --data "path/to/preprocessed CSI"
+python benchmark.py --data "../../data/Preprocessed CSI"
+python cabled_replay.py --data "../../data/Preprocessed CSI"
 ```
 
 `--data` points to the directory that directly contains `AP01-1`. The expected layout is:
 
 ```text
-path/to/preprocessed CSI/
+../../data/Preprocessed CSI/
   AP01-1/
     Cabled/    DUT01.csv ... DUT14.csv
     LoS/       DUT01.csv ... DUT14.csv
@@ -31,7 +31,7 @@ path/to/preprocessed CSI/
     Mobility/  DUT01.csv ... DUT14.csv
 ```
 
-Each CSV needs 2,000 observations and 50 pairs of `AP_csi0real` / `AP_csi0imag` through `AP_csi49real` / `AP_csi49imag`. The data package is distributed separately. By default the scripts use AP01 on channel 1; pass `--ap-channel` to select another directory set. For each device the first 79 windows are used for training, the 80th is skipped as a gap, and the last 20 are used for testing. Both entry points use random seeds 42, 43 and 44, and training always starts from scratch.
+Each CSV needs 2,000 observations and 50 pairs of `AP_csi0real` / `AP_csi0imag` through `AP_csi49real` / `AP_csi49imag`. The data are included in this repository under `data/Preprocessed CSI`. By default the scripts use AP01 on channel 1; pass `--ap-channel` to select another directory set. For each device the first 79 windows are used for training, the 80th is skipped as a gap, and the last 20 are used for testing. Both entry points use random seeds 42, 43 and 44, and training always starts from scratch.
 
 `benchmark.py` evaluates four matched-condition tasks and six wireless cross-scene directions. `cabled_replay.py` trains on the cabled set plus one source wireless scene, tests on the remaining two wireless scenes, and uses the single-model configuration reported in the paper for all six directions. At deployment the model receives wireless CSI windows and scores them against the cabled reference and source prototypes saved during training.
 
