@@ -109,12 +109,11 @@ The dataset comprises four propagation subsets covering nine AP configurations, 
 | `AP_RSSI` / `AP_noise` / `AP_mark` | AP-side RSSI, noise floor and marker |
 | `AP_csi0imag` … `AP_csi63real` | AP side (ACK frames): 64 subcarriers with interleaved imaginary and real parts (128 columns) |
 
-**Preprocessed CSI (200 columns)**
+**Preprocessed CSI (AP only, 100 columns)**
 
 | Column | Description |
 |---|---|
 | `AP_csi0imag` … `AP_csi49real` | AP side: 50 subcarriers with interleaved imaginary and real parts (100 columns) |
-| `STA_csi0imag` … `STA_csi49real` | STA side: 50 subcarriers with interleaved imaginary and real parts (100 columns) |
 
 ## Code and workflow
 
