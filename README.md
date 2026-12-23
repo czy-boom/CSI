@@ -2,7 +2,7 @@
 
 This dataset contains 2.4 GHz Wi-Fi Channel State Information (CSI) captured with ESP32 devices, intended for radio frequency fingerprinting (RFF) and CSI sensing research. Acquisitions cover channels 1, 6 and 11, all with a 20 MHz bandwidth (HT20). Every record holds CSI from the AP side only, taken from ACK frames.
 
-The data form a full cross of 9 AP configurations, 4 propagation conditions (conducted, line-of-sight, non-line-of-sight and human mobility) and 14 DUTs, with 2,000 frames retained for each combination. Two versions are provided: the raw version keeps the per-frame RSSI, noise floor and 64 subcarriers per side, while the preprocessed version drops those metadata, selects 50 subcarriers and applies power normalisation and phase correction. Each version contains 504 CSV files.
+The data form a full cross of 9 AP configurations, 4 propagation conditions (conducted, line-of-sight, non-line-of-sight and human mobility) and 14 DUTs, with 2,000 frames retained for each combination. Two versions are provided: the raw version keeps the per-frame RSSI, noise floor and 64 subcarriers, while the preprocessed version drops those metadata, selects 50 subcarriers and applies power normalisation and phase correction. Each version contains 504 CSV files.
 
 The remainder of this document covers seven topics:
 
