@@ -122,7 +122,7 @@ From acquisition to results, the code is organised in three parts: `code/STA_CSI
 | Code | Location | Role | Output |
 |---|---|---|---|
 | `STA_CSI` | `code/STA_CSI/AP`, `STA` | records AP-side CSI only and prints one record per line | line-delimited JSON (AP side only) |
-| `pre_fun.py` | `code/pre_fun.py` | cleaning, complex reconstruction, subcarrier selection, frame filtering | `pre_data/`, `data2/` |
+| `pre_fun.py` | `code/pre_fun.py` | data validity checks, CSI complex reconstruction, subcarrier selection, frame validity checks, power normalisation and phase correction | `pre_data/`, `data2/` |
 | `CSI-ID-model-code` | `code/CSI-ID-model-code/` | windowing, training, matched-condition and cross-scene evaluation | `results/*.csv` |
 
 ### STA_CSI
