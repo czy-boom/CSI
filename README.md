@@ -153,9 +153,9 @@ cd code/STA_CSI/STA
 
 ### pre_fun.py
 
-**Input**: raw data files named by device number (`DUT01.csv` to `DUT14.csv`), each line holding one JSON object whose `AP_csiArray` array contains 132 elements, of which the first four are non-CSI fields.
+**Input**: AP-side raw CSI files named by device number (`DUT01.csv` to `DUT14.csv`). Each CSV file contains 132 columns: the first four are the frame index, RSSI, noise floor and marker, and the remaining 128 are the imaginary and real parts of 64 subcarriers, interleaved.
 
-**Configuration**: edit the four entries at the top of the file, using relative paths.
+**Configuration**: edit the four parameters at the top of the script according to the data location and experimental scenario.
 
 ```python
 INPUT_DIR   = Path("data/Raw CSI/AP01-1/LoS")
@@ -170,14 +170,14 @@ DEVICE_IDS  = range(1, 15)
 python code/pre_fun.py
 ```
 
-Each run creates a timestamped directory, so earlier results are never overwritten; a group that already exists is skipped.
+Each run creates a timestamped directory, so earlier results are never overwritten.
 
 **Output**
 
-| Artefact | Content | Destination |
+| File | Content | Purpose |
 |---|---|---|
-| `pre_data/DUTxx.csv` | frames × 50 subcarriers, with quality metrics and thresholds | read by the models |
-| `data2/DUTxx.npz` | RFF features (`amplitude`, `phase`) | downstream RFF work |
+| `pre_data/DUTxx.csv` | CSI data of 50 subcarriers after power normalisation and phase correction (100 columns in total) | device identification |
+| `data2/DUTxx.npz` | amplitude and phase features extracted from 50-frame sliding windows | downstream feature analysis |
 
 ### CSI-ID-model-code
 
